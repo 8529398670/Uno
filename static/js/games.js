@@ -110,12 +110,13 @@ const Games = {
 		event.preventDefault();
 		const name = Dom.get( "game-name" ).value.trim() || this.defaultName();
 		const pick = this.picked();
+		const pace = Number( Dom.get( "game-pace" ).value );
 		let game = null;
 		try {
 			await Undo.run( {
 				label: I18n.get( "undo.game_create" ),
 				screen: "games",
-				do: async () => { game = ( await Api.createGame( name , pick.players , pick.options ) ).game; },
+				do: async () => { game = ( await Api.createGame( name , pick.players , Object.assign( { pace_ms: pace } , pick.options ) ) ).game; },
 				undo: async () => { if ( game ) await Api.leaveGame( game.id ); },
 			} );
 		} catch ( error ) {
@@ -126,6 +127,8 @@ const Games = {
 			window.localStorage.setItem( this.lastKey , JSON.stringify( pick ) );
 		} catch ( error ) { /* not kept */ }
 		Dom.get( "game-name" ).value = "";
+		// The next table starts from the account's pace again.
+		Dom.get( "game-pace" ).value = String( this.me.pace_ms );
 		Undo.saved( Dom.get( "create-game-form" ) );
 		Nav.go( "/games/" + encodeURIComponent( game.id ) );
 	},

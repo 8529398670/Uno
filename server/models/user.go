@@ -125,8 +125,8 @@ type User struct {
 	Themes         []Theme `json:"themes,omitempty"`
 	ThemesBuiltIns int     `json:"themes_builtins,omitempty"`
 	ThemeID        string  `json:"theme_id,omitempty"`
-	// PaceMs is how long each computer move is shown at this person's tables,
-	// unless a table says otherwise; nil is DefaultPaceMs. See pace.go.
+	// PaceMs is the pace of the tables this person opens, unless they pick
+	// another for one; nil is DefaultPaceMs. See pace.go.
 	PaceMs *int `json:"pace_ms,omitempty"`
 	// Avatar is the icon, emoji or picture shown for this person at tables
 	// and in chat; nil shows their initials. See avatar.go.

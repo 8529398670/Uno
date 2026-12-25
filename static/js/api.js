@@ -133,6 +133,7 @@ const Api = {
 	setTheme( id )               { return this.post( "/api/account/theme" , { theme_id: id } ); },
 	// How long each bot's move is shown: usually, and at one table (play.js).
 	setPace( ms )                { return this.post( "/api/account/pace" , { pace_ms: ms } ); },
+	gamePace( id , ms )          { return this.post( "/api/games/" + encodeURIComponent( id ) + "/pace" , { pace_ms: ms } ); },
 	seatOptions( id , options )  { return this.post( "/api/games/" + encodeURIComponent( id ) + "/seat" , options ); },
 	// The themes everyone without their own list sees; null is the built-in ones.
 	themeDefaults()              { return this.request( "/api/admin/theme-defaults" ); },

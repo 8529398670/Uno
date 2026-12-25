@@ -75,7 +75,7 @@ type meReply struct {
 	ThemesCustom       bool                  `json:"themes_custom" jsonschema_description:"Whether you have your own list rather than following the defaults." jsonschema_extras:"x-feature=appearance"`
 	ThemesBuiltIns     int                   `json:"themes_builtins" jsonschema_description:"Which built-in themes that list has seen (see builtins on POST /api/account/themes)." jsonschema_extras:"x-feature=appearance"`
 	ThemeID            string                `json:"theme_id" jsonschema_description:"The theme you use. Empty: the first." jsonschema_extras:"x-feature=appearance"`
-	PaceMs             int                   `json:"pace_ms" jsonschema_description:"How long each computer move is shown at your tables, in milliseconds (POST /api/account/pace)."`
+	PaceMs             int                   `json:"pace_ms" jsonschema_description:"The pace of the tables you open, in milliseconds (POST /api/account/pace)."`
 	LoginLink          *models.LoginLinkInfo `json:"login_link" jsonschema_description:"Your own live login link, or null."`
 }
 

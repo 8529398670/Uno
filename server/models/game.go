@@ -72,9 +72,6 @@ type Seat struct {
 	// Human is the person a seat belongs to while an admin has handed it to a
 	// bot (UserID is then the bot's own id), so it can be handed back.
 	Human    uint64    `json:"human,omitempty"`
-	// PaceMs is how long this person wants each computer move shown at this
-	// table; nil uses their account's pace (see pace.go).
-	PaceMs   *int      `json:"pace_ms,omitempty"`
 	JoinedAt time.Time `json:"joined_at"`
 }
 
@@ -92,6 +89,9 @@ type Game struct {
 	// everyone seated may, not only the host (undo.go).
 	Undo       GameUndo        `json:"undo,omitzero"`
 	UndoAll    bool            `json:"undo_all,omitempty"`
+	// PaceMs is how long each move stays up before a computer player's next
+	// one; nil is DefaultPaceMs (pace.go).
+	PaceMs     *int            `json:"pace_ms,omitempty"`
 	CreatedAt  time.Time       `json:"created_at"`
 	UpdatedAt  time.Time       `json:"updated_at"`
 }
@@ -123,9 +123,13 @@ func ( game *Game ) freeColor() ( color int ) {
 }
 
 // CreateGame opens a lobby with its host in the first seat.
-func CreateGame( store *db.Store , name string , max_players int , options engine.Options , host_id uint64 , host_name string ) ( game *Game , err error ) {
+func CreateGame( store *db.Store , name string , max_players int , options engine.Options , pace_ms int , host_id uint64 , host_name string ) ( game *Game , err error ) {
 	if ValidGameName( name ) == false {
 		err = ErrBadGameName
+		return
+	}
+	if !ValidPace( pace_ms ) {
+		err = ErrBadPace
 		return
 	}
 	now := time.Now().UTC()
@@ -135,6 +139,7 @@ func CreateGame( store *db.Store , name string , max_players int , options engin
 		HostID:     host_id,
 		MaxPlayers: max_players,
 		Options:    options.Normalize(),
+		PaceMs:     &pace_ms,
 		Status:     GameLobby,
 		Seats:      []Seat{ { UserID: host_id , Name: host_name , Color: 0 , JoinedAt: now } },
 		CreatedAt:  now,

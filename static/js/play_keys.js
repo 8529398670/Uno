@@ -17,9 +17,19 @@ const PlayKeys = {
 		return undefined;
 	},
 
-	uno() {
+	// Pressed a moment too early or too late, Space must not press the card or
+	// the deck that has the focus. Any other button keeps its own Space.
+	uno( event ) {
 		const legal = this.legal();
-		return legal && ( legal.uno || legal.call_uno ) ? ( Table.uno() , undefined ) : false;
+		if ( !legal ) return false;
+		if ( event.key === " " ) {
+			const control = event.target.closest && event.target.closest( "button, a, summary, [role=\"button\"], [role=\"tab\"]" );
+			if ( control && !control.closest( "#table-hand, #table-deck, #table-uno" ) ) return false;
+		}
+		if ( !legal.uno && !legal.call_uno ) return event.key === " " && !Table.view.options.auto_uno ? undefined : false;
+		// Holding the key down would switch the call on and off again.
+		if ( !event.repeat ) Table.uno();
+		return undefined;
 	},
 
 	step( delta ) {
@@ -46,7 +56,7 @@ const PlayKeys = {
 	{ id: "game_next" , keys: [ "ArrowRight" ] , run: () => PlayKeys.step( 1 ) },
 	{ id: "game_draw" , keys: [ "D" ] , run: () => PlayKeys.move( "draw" , { type: "draw" } ) },
 	{ id: "game_keep" , keys: [ "K" ] , run: () => PlayKeys.move( "pass" , { type: "pass" } ) },
-	{ id: "game_uno" , keys: [ "U" ] , run: () => PlayKeys.uno() },
+	{ id: "game_uno" , keys: [ "Space" , "U" ] , run: ( event ) => PlayKeys.uno( event ) },
 	{ id: "game_catch" , keys: [ "C" ] , run: () => PlayKeys.move( "catch" , { type: "catch" } ) },
 	{ id: "game_accept" , keys: [ "A" ] , run: () => PlayKeys.move( "accept" , { type: "accept" } ) },
 	{ id: "game_challenge" , keys: [ "X" ] , run: () => PlayKeys.move( "challenge" , { type: "challenge" } ) },

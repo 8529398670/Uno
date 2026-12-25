@@ -1276,6 +1276,7 @@ games:
   target_0: "One round"
   target_200: "200"
   target_500: "500"
+  pace_label: "Time between moves"
   rules_label: "House rules"
   # Each switch, by its name in the API; also used in a table's summary.
   rules:
@@ -1357,17 +1358,12 @@ play:
   redo: "Redo the move"
   undo_everyone: "Let everyone undo"
   undo_everyone_help: "Everyone at the table can undo and redo moves. When this is off, only you can."
-  pace: "Pace at this table"
-  pace_account: "How fast bots play at your tables"
-  pace_help: "How long each bot's move stays up. The bots wait for the slowest pace at the table."
-  # {pace} is one of paces.
-  pace_usual: "My usual ({pace})"
-  paces:
-    "0": "Instant"
-    "300": "Fast"
-    "800": "Normal"
-    "1500": "Slow"
-    "2500": "Very slow"
+  pace: "Time between moves"
+  pace_help: "How long each move stays up before a bot plays. The host can change it at any time."
+  pace_account: "Time between moves at tables you open"
+  pace_account_help: "Every table you open starts with this. You can pick another when you open one, or change it while you play."
+  pace_instant: "Instant"
+  pace_seconds: "{seconds} seconds"
   sort: "Sort your hand by"
   sort_color: "Color"
   sort_face: "Number"
@@ -1407,7 +1403,7 @@ cards:
 # Playing from the keyboard (static/js/card_keys.js), in the line over your
 # hand. {typed} is what was typed, {card} a card, {cards} several.
 card_keys:
-  help: "Type a card to pick it: 9, or g9 for the green 9. The color can be left off when only one card you can play fits. Colors are r, y, g and b. For the other cards type s for skip, v for reverse, +2 for draw two, w for wild and +4 for wild draw four. Enter plays the card, and Esc or Shift lets it go. When a wild asks for its color, press the color's letter."
+  help: "Type a card to pick it: 9, or g9 for the green 9. The color can be left off when only one card you can play fits. Colors are r, y, g and b. For the other cards type s for skip, v for reverse, +2 for draw two, w for wild and +4 for wild draw four. Enter plays the card, and Esc or Shift lets it go. With no card picked, Enter draws, and Enter again keeps the card you drew. When a wild asks for its color, press the color's letter."
   preview: "{typed}: {card}. Enter plays it."
   which: "{typed}: {cards}? Add a color letter."
   which_draw: "{typed}: {cards}?"
@@ -1597,7 +1593,7 @@ rules:
   table:
     heading: "At the table"
     play: "Tap a card to lift it and tap again to play it, or throw it onto the pile. Tap the deck to draw. Each color also has its own shape: red a triangle, yellow a star, green a diamond, blue a circle."
-    keys: "On a keyboard, the arrow keys pick a card and Enter plays it. Every key is on the Shortcuts screen, where you can change them."
+    keys: "On a keyboard, the arrow keys pick a card, Enter plays it and Space calls UNO. With no card picked, Enter draws, and Enter again keeps the card you drew. Every key is on the Shortcuts screen, where you can change them."
 
 # Every table, for admins (static/js/admin_games.js).
 admin_games:

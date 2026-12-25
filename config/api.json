@@ -255,6 +255,10 @@
             ],
             "type": "object"
           },
+          "pace_ms": {
+            "description": "How long each move stays up before a computer player's next one, in milliseconds (POST /api/games/{game_id}/pace).",
+            "type": "integer"
+          },
           "phase": {
             "description": "What the game is waiting for (play, drawn, answer, color, round_over, finished), or empty before it starts.",
             "type": "string"
@@ -284,12 +288,6 @@
                 },
                 "name": {
                   "type": "string"
-                },
-                "pace_ms": {
-                  "type": [
-                    "integer",
-                    "null"
-                  ]
                 },
                 "user_id": {
                   "type": "integer"
@@ -365,6 +363,7 @@
           "may_admin",
           "name",
           "options",
+          "pace_ms",
           "phase",
           "round",
           "seats",
@@ -731,6 +730,10 @@
             ],
             "type": "object"
           },
+          "pace_ms": {
+            "description": "How long each move stays up before a computer player's next one, in milliseconds (POST /api/games/{game_id}/pace).",
+            "type": "integer"
+          },
           "seats": {
             "items": {
               "properties": {
@@ -752,12 +755,6 @@
                 },
                 "name": {
                   "type": "string"
-                },
-                "pace_ms": {
-                  "type": [
-                    "integer",
-                    "null"
-                  ]
                 },
                 "user_id": {
                   "type": "integer"
@@ -827,6 +824,7 @@
           "may_admin",
           "name",
           "options",
+          "pace_ms",
           "seats",
           "status",
           "undo",
@@ -1448,7 +1446,7 @@
             "type": "boolean"
           },
           "pace_ms": {
-            "description": "How long each computer move is shown at your tables, in milliseconds (POST /api/account/pace).",
+            "description": "The pace of the tables you open, in milliseconds (POST /api/account/pace).",
             "type": "integer"
           },
           "password_blocked": {
@@ -3321,7 +3319,7 @@
     },
     "/api/account/pace": {
       "post": {
-        "description": "Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.",
+        "description": "The pace a table you open starts with: how long each move stays up before a bot, or a seat on autoplay, makes the next. Tables already open keep theirs (POST /api/games/{game_id}/pace). 2000 for someone who never chose.",
         "operationId": "post_api_account_pace",
         "requestBody": {
           "content": {
@@ -3334,13 +3332,19 @@
                     "type": "string"
                   },
                   "pace_ms": {
-                    "description": "How long each computer move is shown, in milliseconds: 0 instant, 300 fast, 800 normal, 1500 slow, 2500 very slow.",
+                    "description": "The pace of the tables you open, in milliseconds; 0 is instant.",
                     "enum": [
                       0,
                       300,
+                      500,
                       800,
+                      1100,
                       1500,
-                      2500
+                      2000,
+                      2500,
+                      3000,
+                      4000,
+                      5000
                     ],
                     "type": "integer"
                   }
@@ -3401,7 +3405,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Set how fast computer moves are shown",
+        "summary": "Set your default pace",
         "tags": [
           "Account"
         ]
@@ -13505,6 +13509,26 @@
                     "minLength": 1,
                     "type": "string"
                   },
+                  "pace_ms": {
+                    "description": "How long each move stays up before a computer player's next one, in milliseconds. Default: your account's (POST /api/account/pace).",
+                    "enum": [
+                      0,
+                      300,
+                      500,
+                      800,
+                      1100,
+                      1500,
+                      2000,
+                      2500,
+                      3000,
+                      4000,
+                      5000
+                    ],
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
                   "seven_zero": {
                     "description": "House rule: a 7 swaps hands with a player you name, and a 0 passes every hand along in the direction of play.",
                     "type": "boolean"
@@ -15224,6 +15248,110 @@
         ]
       }
     },
+    "/api/games/{game_id}/pace": {
+      "post": {
+        "description": "The host, or an admin, chooses how long each move stays up before a bot, or a seat on autoplay, makes the next. Can be changed at any time, also while playing.",
+        "operationId": "post_api_games_game_id_pace",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "pace_ms": {
+                    "description": "How long each move stays up before a computer player's next one, in milliseconds; 0 is instant.",
+                    "enum": [
+                      0,
+                      300,
+                      500,
+                      800,
+                      1100,
+                      1500,
+                      2000,
+                      2500,
+                      3000,
+                      4000,
+                      5000
+                    ],
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "pace_ms"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    }
+                  },
+                  "required": [
+                    "game"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Set a table's pace",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
     "/api/games/{game_id}/redo": {
       "post": {
         "description": "Makes the move the latest undo took back again, exactly as it was. Who may is as for undo. Any new move in between ends what can be redone. Replies with your new view.",
@@ -15910,7 +16038,7 @@
     },
     "/api/games/{game_id}/seat": {
       "post": {
-        "description": "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
+        "description": "Turn autoplay on or off for your own seat. Autoplay is a move of its own in the log. Replies with your new view.",
         "operationId": "post_api_games_game_id_seat",
         "parameters": [
           {
@@ -15931,34 +16059,16 @@
                 "properties": {
                   "autoplay": {
                     "description": "true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played.",
-                    "type": [
-                      "boolean",
-                      "null"
-                    ]
-                  },
-                  "clear_pace": {
-                    "description": "true goes back to your account's pace at this table.",
                     "type": "boolean"
                   },
                   "csrf_token": {
                     "description": "From GET /api/me. Browser sessions only.",
                     "type": "string"
-                  },
-                  "pace_ms": {
-                    "description": "This table's pace for you, in milliseconds (see POST /api/account/pace).",
-                    "enum": [
-                      0,
-                      300,
-                      800,
-                      1500,
-                      2500
-                    ],
-                    "type": [
-                      "integer",
-                      "null"
-                    ]
                   }
                 },
+                "required": [
+                  "autoplay"
+                ],
                 "type": "object"
               }
             }

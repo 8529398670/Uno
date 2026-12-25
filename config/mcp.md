@@ -108,7 +108,8 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`revoke_my_session_bulk`](#revoke_my_session_bulk) | [`POST /api/bulk/account/sessions/revoke`](api.md#post-apibulkaccountsessionsrevoke) | any key | Sign out one of your devices, for many at once |
 | [`send_message`](#send_message) | [`POST /api/chat/{channel}/messages`](api.md#post-apichatchannelmessages) | any key | Send a message |
 | [`set_avatar`](#set_avatar) | [`POST /api/account/avatar`](api.md#post-apiaccountavatar) | any key | Set your avatar |
-| [`set_play_pace`](#set_play_pace) | [`POST /api/account/pace`](api.md#post-apiaccountpace) | any key | Set how fast computer moves are shown |
+| [`set_game_pace`](#set_game_pace) | [`POST /api/games/{game_id}/pace`](api.md#post-apigamesgame_idpace) | any key | Set a table's pace |
+| [`set_play_pace`](#set_play_pace) | [`POST /api/account/pace`](api.md#post-apiaccountpace) | any key | Set your default pace |
 | [`set_seat_bot`](#set_seat_bot) | [`POST /api/games/{game_id}/seat-bot`](api.md#post-apigamesgame_idseat-bot) | any key | Hand a player's seat to a bot |
 | [`set_seat_options`](#set_seat_options) | [`POST /api/games/{game_id}/seat`](api.md#post-apigamesgame_idseat) | any key | Your options at a table |
 | [`set_shortcuts`](#set_shortcuts) | [`POST /api/account/shortcuts`](api.md#post-apiaccountshortcuts) | any key | Change your keyboard shortcuts |
@@ -1099,6 +1100,7 @@ Opens a lobby with you in the first seat.
 | `jump_in` | boolean | no |  | House rule: a card with the same color and face as the top one may be played out of turn, and play goes on from there. |
 | `max_players` | integer | no | 2 to 10; default `4` | Seats at the table, 2-10. Default 4. |
 | `name` | string | yes | 1 to 80 characters | 1-80 characters. |
+| `pace_ms` | integer or null | no | one of `0`, `300`, `500`, `800`, `1100`, `1500`, `2000`, `2500`, `3000`, `4000`, `5000` | How long each move stays up before a computer player's next one, in milliseconds. Default: your account's (POST /api/account/pace). |
 | `seven_zero` | boolean | no |  | House rule: a 7 swaps hands with a player you name, and a 0 passes every hand along in the direction of play. |
 | `stacking` | boolean | no |  | House rule: a +2 may be answered with a +2 and a +4 with a +4, and the next player faces the whole pile. |
 | `target` | integer or null | no | one of `0`, `200`, `500`; default `500` | The points that win the game. 0 plays a single round. Default 500. |
@@ -1831,9 +1833,26 @@ An icon (from the list the account screen offers) or an emoji, on one of 12 colo
 | `icon` | string | no |  | For kind icon: a Bootstrap icon name without bi-, from the avatar list. |
 | `kind` | string | yes | one of `icon`, `emoji` |  |
 
+## set_game_pace
+
+The host, or an admin, chooses how long each move stays up before a bot, or a seat on autoplay, makes the next. Can be changed at any time, also while playing.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/pace`](api.md#post-apigamesgame_idpace) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+| `pace_ms` | integer | yes | one of `0`, `300`, `500`, `800`, `1100`, `1500`, `2000`, `2500`, `3000`, `4000`, `5000` | How long each move stays up before a computer player's next one, in milliseconds; 0 is instant. |
+
 ## set_play_pace
 
-Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.
+The pace a table you open starts with: how long each move stays up before a bot, or a seat on autoplay, makes the next. Tables already open keep theirs (POST /api/games/{game_id}/pace). 2000 for someone who never chose.
 
 |  |  |
 |---|---|
@@ -1845,7 +1864,7 @@ Your pace for every table: how long each move by a bot, or by a seat on autoplay
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
-| `pace_ms` | integer | yes | one of `0`, `300`, `800`, `1500`, `2500` | How long each computer move is shown, in milliseconds: 0 instant, 300 fast, 800 normal, 1500 slow, 2500 very slow. |
+| `pace_ms` | integer | yes | one of `0`, `300`, `500`, `800`, `1100`, `1500`, `2000`, `2500`, `3000`, `4000`, `5000` | The pace of the tables you open, in milliseconds; 0 is instant. |
 
 ## set_seat_bot
 
@@ -1867,7 +1886,7 @@ The host has a bot play on for somebody who has gone away, or gives them their s
 
 ## set_seat_options
 
-Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.
+Turn autoplay on or off for your own seat. Autoplay is a move of its own in the log. Replies with your new view.
 
 |  |  |
 |---|---|
@@ -1879,10 +1898,8 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
-| `autoplay` | boolean or null | no |  | true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played. |
-| `clear_pace` | boolean | no |  | true goes back to your account's pace at this table. |
+| `autoplay` | boolean | yes |  | true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played. |
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
-| `pace_ms` | integer or null | no | one of `0`, `300`, `800`, `1500`, `2500` | This table's pace for you, in milliseconds (see POST /api/account/pace). |
 
 ## set_shortcuts
 

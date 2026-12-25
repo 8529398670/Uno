@@ -54,7 +54,7 @@ An error reply is a JSON object whose `error` says what went wrong.
 | POST | [`/api/account/avatar/image`](#post-apiaccountavatarimage) | Upload an avatar picture | browser session or API key, anyone signed in |
 | POST | [`/api/account/login-link`](#post-apiaccountlogin-link) | A login link for yourself | browser session or API key, anyone signed in |
 | POST | [`/api/account/login-link/cancel`](#post-apiaccountlogin-linkcancel) | Stop your own login link working | browser session or API key, anyone signed in |
-| POST | [`/api/account/pace`](#post-apiaccountpace) | Set how fast computer moves are shown | browser session or API key, anyone signed in |
+| POST | [`/api/account/pace`](#post-apiaccountpace) | Set your default pace | browser session or API key, anyone signed in |
 | POST | [`/api/account/password`](#post-apiaccountpassword) | Set or clear your password | browser session only, anyone signed in |
 | POST | [`/api/account/pin`](#post-apiaccountpin) | Set or clear your PIN | browser session only, anyone signed in |
 | POST | [`/api/account/rename`](#post-apiaccountrename) | Rename your account | browser session or API key, anyone signed in |
@@ -216,9 +216,9 @@ Void your account's live login link without making a new one. Devices it already
 
 ### POST /api/account/pace
 
-Set how fast computer moves are shown
+Set your default pace
 
-Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.
+The pace a table you open starts with: how long each move stays up before a bot, or a seat on autoplay, makes the next. Tables already open keep theirs (POST /api/games/{game_id}/pace). 2000 for someone who never chose.
 
 |  |  |
 |---|---|
@@ -231,7 +231,7 @@ Your pace for every table: how long each move by a bot, or by a seat on autoplay
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
-| `pace_ms` | integer | yes | one of `0`, `300`, `800`, `1500`, `2500` | How long each computer move is shown, in milliseconds: 0 instant, 300 fast, 800 normal, 1500 slow, 2500 very slow. |
+| `pace_ms` | integer | yes | one of `0`, `300`, `500`, `800`, `1100`, `1500`, `2000`, `2500`, `3000`, `4000`, `5000` | The pace of the tables you open, in milliseconds; 0 is instant. |
 
 **Reply 200**: Success
 
@@ -4893,6 +4893,7 @@ Text, as `image/png`.
 | GET | [`/api/games/{game_id}/history/{version}`](#get-apigamesgame_idhistoryversion) | See a game as it was | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/join`](#post-apigamesgame_idjoin) | Join a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/leave`](#post-apigamesgame_idleave) | Leave a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/pace`](#post-apigamesgame_idpace) | Set a table's pace | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/redo`](#post-apigamesgame_idredo) | Redo the move undone last | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/rename`](#post-apigamesgame_idrename) | Rename a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/restore`](#post-apigamesgame_idrestore) | Undo deleting a game | browser session or API key, anyone signed in |
@@ -4953,6 +4954,7 @@ Opens a lobby with you in the first seat.
 | `jump_in` | boolean | no |  | House rule: a card with the same color and face as the top one may be played out of turn, and play goes on from there. |
 | `max_players` | integer | no | 2 to 10; default `4` | Seats at the table, 2-10. Default 4. |
 | `name` | string | yes | 1 to 80 characters | 1-80 characters. |
+| `pace_ms` | integer or null | no | one of `0`, `300`, `500`, `800`, `1100`, `1500`, `2000`, `2500`, `3000`, `4000`, `5000` | How long each move stays up before a computer player's next one, in milliseconds. Default: your account's (POST /api/account/pace). |
 | `seven_zero` | boolean | no |  | House rule: a 7 swaps hands with a player you name, and a 0 passes every hand along in the direction of play. |
 | `stacking` | boolean | no |  | House rule: a +2 may be answered with a +2 and a +4 with a +4, and the next player faces the whole pile. |
 | `target` | integer or null | no | one of `0`, `200`, `500`; default `500` | The points that win the game. 0 plays a single round. Default 500. |
@@ -5399,6 +5401,37 @@ Gives up your seat in a game that has not started. The last player leaving remov
 | `deleted` | boolean | yes |  | True when you were the last player, which removes the game. |
 | `ok` | boolean | yes |  |  |
 
+### POST /api/games/{game_id}/pace
+
+Set a table's pace
+
+The host, or an admin, chooses how long each move stays up before a bot, or a seat on autoplay, makes the next. Can be changed at any time, also while playing.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`set_game_pace`](mcp.md#set_game_pace) |
+| Errors | 400, 401, 403, 404, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `pace_ms` | integer | yes | one of `0`, `300`, `500`, `800`, `1100`, `1500`, `2000`, `2500`, `3000`, `4000`, `5000` | How long each move stays up before a computer player's next one, in milliseconds; 0 is instant. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+
 ### POST /api/games/{game_id}/redo
 
 Redo the move undone last
@@ -5585,7 +5618,7 @@ After an undo or a redo the bots wait, so they do not make the same move again a
 
 Your options at a table
 
-Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.
+Turn autoplay on or off for your own seat. Autoplay is a move of its own in the log. Replies with your new view.
 
 |  |  |
 |---|---|
@@ -5603,10 +5636,8 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
-| `autoplay` | boolean or null | no |  | true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played. |
-| `clear_pace` | boolean | no |  | true goes back to your account's pace at this table. |
+| `autoplay` | boolean | yes |  | true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
-| `pace_ms` | integer or null | no | one of `0`, `300`, `800`, `1500`, `2500` | This table's pace for you, in milliseconds (see POST /api/account/pace). |
 
 **Reply 200**: Success
 
@@ -6457,6 +6488,7 @@ The shapes the routes above refer to by name.
 | `options.seven_zero` | boolean | yes |  | A 7 swaps hands with a player you name; a 0 passes every hand along in the direction of play. |
 | `options.stacking` | boolean | yes |  | A +2 may be answered with a +2 and a +4 with a +4, passing the growing pile on. |
 | `options.target` | integer | yes | one of `0`, `200`, `500` | The points that win the game; 0 plays a single round. |
+| `pace_ms` | integer | yes |  | How long each move stays up before a computer player's next one, in milliseconds (POST /api/games/{game_id}/pace). |
 | `phase` | string | yes |  | What the game is waiting for (play, drawn, answer, color, round_over, finished), or empty before it starts. |
 | `round` | integer | yes |  | The round being played: 0 until the game starts. |
 | `seats` | array of object | yes |  |  |
@@ -6466,7 +6498,6 @@ The shapes the routes above refer to by name.
 | `seats[].joined_at` | string (date-time) | yes |  |  |
 | `seats[].level` | string | no |  |  |
 | `seats[].name` | string | yes |  |  |
-| `seats[].pace_ms` | integer or null | no |  |  |
 | `seats[].user_id` | integer | yes |  |  |
 | `status` | string | yes | one of `lobby`, `playing`, `finished` |  |
 | `undo` | object | yes |  | Undoing and redoing moves at this table. |
@@ -6574,6 +6605,7 @@ The shapes the routes above refer to by name.
 | `options.seven_zero` | boolean | yes |  | A 7 swaps hands with a player you name; a 0 passes every hand along in the direction of play. |
 | `options.stacking` | boolean | yes |  | A +2 may be answered with a +2 and a +4 with a +4, passing the growing pile on. |
 | `options.target` | integer | yes | one of `0`, `200`, `500` | The points that win the game; 0 plays a single round. |
+| `pace_ms` | integer | yes |  | How long each move stays up before a computer player's next one, in milliseconds (POST /api/games/{game_id}/pace). |
 | `seats` | array of object | yes |  |  |
 | `seats[].bot` | boolean | no |  |  |
 | `seats[].color` | integer | yes |  |  |
@@ -6581,7 +6613,6 @@ The shapes the routes above refer to by name.
 | `seats[].joined_at` | string (date-time) | yes |  |  |
 | `seats[].level` | string | no |  |  |
 | `seats[].name` | string | yes |  |  |
-| `seats[].pace_ms` | integer or null | no |  |  |
 | `seats[].user_id` | integer | yes |  |  |
 | `status` | string | yes | one of `lobby`, `playing`, `finished` |  |
 | `undo` | object | yes |  | Undoing and redoing moves at this table. |
@@ -6752,7 +6783,7 @@ One of these:
 | `mcp_url` | string | yes |  | Where to read the MCP reference: config/mcp.json in app.repo, or /api/mcp.json when there is no repo. Only with server.mcp on. |
 | `openapi_url` | string | yes |  | Where to read this API's reference: config/api.json in app.repo, or /api/api.json when there is no repo. |
 | `owner` | boolean | yes |  | Whether this is the owner's account: the same as is_owner, under portal contract v3's name. |
-| `pace_ms` | integer | yes |  | How long each computer move is shown at your tables, in milliseconds (POST /api/account/pace). |
+| `pace_ms` | integer | yes |  | The pace of the tables you open, in milliseconds (POST /api/account/pace). |
 | `password_blocked` | boolean | yes |  |  |
 | `passwords_enabled` | boolean | yes |  |  |
 | `repo` | string | yes |  | app.repo without a trailing / or .git: where the source lives. Empty when it is not set. |

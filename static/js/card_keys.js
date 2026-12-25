@@ -4,7 +4,7 @@
 //   s v +2         skip, reverse, draw two, with a color or without
 //   w +4           wild, wild draw four
 //   Tab / arrows   the next card you can play (the arrows are in play_keys.js)
-//   Enter          play the card picked
+//   Enter          play the card picked; with none, draw, then keep the card drawn
 //   Shift, Esc     let it go
 //
 // The color can be left off when only one card you can play fits: following
@@ -56,7 +56,9 @@ const CardKeys = {
 			if ( !event.repeat ) choice.click();
 			return true;
 		}
-		if ( Table.asking || !Hand.legal.size ) return false;
+		if ( Table.asking ) return false;
+		if ( key === "Enter" && !this.typed && !Hand.selected ) return this.drawOrKeep( event );
+		if ( !Hand.legal.size ) return false;
 		if ( key === "Escape" ) return this.clear();
 		// On a button outside the hand, Enter and Tab are that button's.
 		const ours = event.target === document.body || Boolean( event.target.closest && event.target.closest( "#table-hand" ) );
@@ -137,6 +139,20 @@ const CardKeys = {
 		const moved = Hand.step( delta );
 		Table.renderPrompt();
 		return moved;
+	},
+
+	// Enter with no card picked. On a card you can play it still picks that
+	// card, and on any other button it is that button's.
+	drawOrKeep( event ) {
+		const control = event.target.closest && event.target.closest( "button, a, summary, [role=\"tab\"]" );
+		const card = control && control.closest( "#table-hand" );
+		if ( control && !card && !control.closest( "#table-deck" ) ) return false;
+		if ( card && Hand.order.some( ( id ) => Hand.playable( id ) && Hand.nodes.get( id ) === control ) ) return false;
+		const legal = PlayKeys.legal();
+		if ( !legal.draw && !legal.pass ) return false;
+		// Holding the key down must not draw and keep in one go.
+		if ( !event.repeat ) Table.move( { type: legal.pass ? "pass" : "draw" } );
+		return true;
 	},
 
 	enter( event ) {

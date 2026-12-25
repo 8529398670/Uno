@@ -150,7 +150,10 @@ const Play = {
 		Dom.show( Dom.get( "play-replay" ) , game.status !== "lobby" );
 		Dom.show( Dom.get( "play-mine" ) , game.status === "playing" && Boolean( player ) );
 		if ( player ) Dom.get( "table-autoplay" ).checked = player.auto;
-		Dom.get( "table-pace" ).value = mine && mine.pace_ms != null ? String( mine.pace_ms ) : "";
+		const pace = Dom.get( "table-pace" );
+		pace.value = String( game.pace_ms );
+		pace.disabled = !Games.canManage( game );
+		Dom.show( Dom.get( "play-pace" ) , game.status !== "finished" );
 		PlayUndo.render( game );
 		Dom.text( Dom.get( "play-settings" ) , Games.summary( game ) );
 	},
@@ -180,44 +183,42 @@ const Play = {
 
 	// ---- your options --------------------------------------------------------
 
-	// How long each bot's move stays up: the usual one on the Account screen,
-	// and another for one table.
-	paces: [ 0 , 300 , 800 , 1500 , 2500 ],
-	paceName( ms ) { return I18n.get( "play.paces." + ms ); },
+	// How long each move stays up before a bot's next one (models.PaceSteps on
+	// the server): the account's default for the tables it opens, on the Account
+	// screen and in the New table form, and this table's own, which its host may
+	// change while playing.
+	paces: [ 0 , 300 , 500 , 800 , 1100 , 1500 , 2000 , 2500 , 3000 , 4000 , 5000 ],
+	paceName( ms ) {
+		if ( ms === 0 ) return I18n.get( "play.pace_instant" );
+		return I18n.get( "play.pace_seconds" ).replace( "{seconds}" , ( ms / 1000 ).toLocaleString( undefined , { maximumFractionDigits: 1 } ) );
+	},
 	initPace() {
 		const usual = Dom.get( "account-pace" );
 		const table = Dom.get( "table-pace" );
-		const options = () => this.paces.map( ( ms ) => Dom.el( "option" , { text: this.paceName( ms ) , attrs: { value: String( ms ) } } ) );
-		const own = Dom.el( "option" , { attrs: { value: "" } } );
-		const label = () => Dom.text( own , I18n.get( "play.pace_usual" ).replace( "{pace}" , this.paceName( this.me.pace_ms ) ) );
-		usual.replaceChildren( ...options() );
-		table.replaceChildren( own , ...options() );
-		usual.value = String( this.me.pace_ms );
-		label();
-		usual.addEventListener( "change" , async () => {
-			const before = this.me.pace_ms;
-			const set = async ( ms ) => {
-				await Api.setPace( ms );
-				this.me.pace_ms = ms;
-				usual.value = String( ms );
-				label();
-			};
-			const picked = Number( usual.value );
+		const fresh = Dom.get( "game-pace" );
+		[ usual , table , fresh ].forEach( ( select ) => select.replaceChildren( ...this.paces.map( ( ms ) =>
+			Dom.el( "option" , { text: this.paceName( ms ) , attrs: { value: String( ms ) } } ) ) ) );
+		usual.value = fresh.value = String( this.me.pace_ms );
+		const change = async ( select , before , set ) => {
+			const picked = Number( select.value );
 			try {
 				await Undo.run( { label: I18n.get( "undo.pace" ) , do: () => set( picked ) , undo: () => set( before ) } );
 			} catch ( error ) {
-				usual.value = String( before );
+				select.value = String( before );
 				App.showError( error.message );
 			}
-		} );
-		table.addEventListener( "change" , async () => {
-			try {
-				const reply = await Api.seatOptions( this.game.id , table.value === "" ? { clear_pace: true } : { pace_ms: Number( table.value ) } );
-				Table.game = reply.game;
-			} catch ( error ) {
-				App.showError( error.message );
-			}
-			this.showGame();
+		};
+		usual.addEventListener( "change" , () => change( usual , this.me.pace_ms , async ( ms ) => {
+			await Api.setPace( ms );
+			this.me.pace_ms = ms;
+			usual.value = fresh.value = String( ms );
+		} ) );
+		table.addEventListener( "change" , () => {
+			const id = this.game.id;
+			return change( table , this.game.pace_ms , async ( ms ) => {
+				await Api.gamePace( id , ms );
+				if ( Nav.current() === "play" ) await this.load();
+			} );
 		} );
 	},
 

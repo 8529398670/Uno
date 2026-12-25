@@ -19,8 +19,10 @@ The app's Rules screen explains them all. Tables have bots at three levels,
 chat, and a replay of every move.
 
 A card can be played by typing it (`9`, `g9`, `+4`) or picking it with the arrow
-keys, then Enter; the Shortcuts screen lists every key. The host can undo and
-redo moves, and can let everyone at the table do it too (Options > **Let everyone
+keys, then Enter; with none picked, Enter draws, then keeps the card. Space calls UNO; the Shortcuts screen lists every key. Each
+move stays up 2 seconds before a bot plays: everyone has a default for the tables
+they open (Account > **Playing**), and the host can change a table's at any time
+(Options > **Time between moves**). The host can undo and redo moves, and can let everyone at the table do it too (Options > **Let everyone
 undo**). Bots wait after an undo until someone moves or presses Resume.
 
 ```bash

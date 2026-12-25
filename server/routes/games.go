@@ -35,6 +35,7 @@ type gameRow struct {
 	Seats      []models.Seat `json:"seats"`
 	Options    engine.Options `json:"options" jsonschema_description:"The rules this table plays by."`
 	Undo       undoRow       `json:"undo" jsonschema_description:"Undoing and redoing moves at this table."`
+	PaceMs     int           `json:"pace_ms" jsonschema_description:"How long each move stays up before a computer player's next one, in milliseconds (POST /api/games/{game_id}/pace)."`
 	MayAdmin   bool          `json:"may_admin" jsonschema_description:"Whether you have an admin's powers at this table."`
 	CreatedAt  time.Time     `json:"created_at"`
 	UpdatedAt  time.Time     `json:"updated_at"`
@@ -45,7 +46,7 @@ func ( gameRow ) APIName() ( name string ) { name = "Game"; return }
 func newGameRow( game *models.Game ) ( row gameRow ) {
 	row = gameRow{
 		ID: game.ID , Name: game.Name , HostID: game.HostID , MaxPlayers: game.MaxPlayers,
-		Status: game.Status , Seats: game.Seats , Options: game.Rules() , CreatedAt: game.CreatedAt , UpdatedAt: game.UpdatedAt,
+		Status: game.Status , Seats: game.Seats , Options: game.Rules() , PaceMs: game.Pace() , CreatedAt: game.CreatedAt , UpdatedAt: game.UpdatedAt,
 	}
 	if row.Seats == nil { row.Seats = []models.Seat{} }
 	return
@@ -130,6 +131,7 @@ type createGameRequest struct {
 	JumpIn     bool   `json:"jump_in,omitempty" jsonschema_description:"House rule: a card with the same color and face as the top one may be played out of turn, and play goes on from there."`
 	DrawUntil  bool   `json:"draw_until,omitempty" jsonschema_description:"House rule: drawing goes on until a card can be played."`
 	AutoUno    bool   `json:"auto_uno,omitempty" jsonschema_description:"UNO is called for everybody and nobody can be caught."`
+	PaceMs     *int   `json:"pace_ms,omitempty" jsonschema:"enum=0,enum=300,enum=500,enum=800,enum=1100,enum=1500,enum=2000,enum=2500,enum=3000,enum=4000,enum=5000" jsonschema_description:"How long each move stays up before a computer player's next one, in milliseconds. Default: your account's (POST /api/account/pace)." error:"pace_ms must be one of the paces offered, 0 to 5000"`
 }
 
 type gameReply struct {
@@ -149,8 +151,10 @@ func ( handlers *Handlers ) createGame( c fiber.Ctx , in *createGameRequest ) ( 
 	if in.Target != nil { options.Target = *in.Target }
 	options.Stacking , options.SevenZero , options.JumpIn = in.Stacking , in.SevenZero , in.JumpIn
 	options.DrawUntil , options.AutoUno = in.DrawUntil , in.AutoUno
-	game , err := models.CreateGame( handlers.store( c ) , in.Name , max_players , options , user.ID , user.DisplayName )
-	if errors.Is( err , models.ErrBadGameName ) {
+	pace_ms := models.AccountPace( user )
+	if in.PaceMs != nil { pace_ms = *in.PaceMs }
+	game , err := models.CreateGame( handlers.store( c ) , in.Name , max_players , options , pace_ms , user.ID , user.DisplayName )
+	if errors.Is( err , models.ErrBadGameName ) || errors.Is( err , models.ErrBadPace ) {
 		err = refuse( fiber.StatusBadRequest , err.Error() )
 		return
 	}

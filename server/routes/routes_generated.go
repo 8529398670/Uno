@@ -45,8 +45,8 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Errors: []int{ 400 , 401 , 403 },
 	} , handlers.cancelMyLoginLink , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/account/pace" , apidoc.Op{
-		Summary: "Set how fast computer moves are shown",
-		Description: "Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.",
+		Summary: "Set your default pace",
+		Description: "The pace a table you open starts with: how long each move stays up before a bot, or a seat on autoplay, makes the next. Tables already open keep theirs (POST /api/games/{game_id}/pace). 2000 for someone who never chose.",
 		Tag: "Account",
 		Errors: []int{ 400 , 401 , 403 },
 	} , handlers.setMyPace , handlers.Guard.RequireLogin )
@@ -913,6 +913,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.leaveGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/pace" , apidoc.Op{
+		Summary: "Set a table's pace",
+		Description: "The host, or an admin, chooses how long each move stays up before a bot, or a seat on autoplay, makes the next. Can be changed at any time, also while playing.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.setGamePace , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/redo" , apidoc.Op{
 		Summary: "Redo the move undone last",
 		Description: "Makes the move the latest undo took back again, exactly as it was. Who may is as for undo. Any new move in between ends what can be redone. Replies with your new view.",
@@ -939,7 +945,7 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.resumeBots , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/seat" , apidoc.Op{
 		Summary: "Your options at a table",
-		Description: "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
+		Description: "Turn autoplay on or off for your own seat. Autoplay is a move of its own in the log. Replies with your new view.",
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.setSeatOptions , handlers.Guard.RequireLogin )
@@ -2234,10 +2240,15 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Title: "Set your avatar",
 		Description: "An icon (from the list the account screen offers) or an emoji, on one of 12 colors. Replaces any picture.",
 	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/pace" , handlers.setGamePace , mcp.Tool{
+		Name: "set_game_pace",
+		Title: "Set a table's pace",
+		Description: "The host, or an admin, chooses how long each move stays up before a bot, or a seat on autoplay, makes the next. Can be changed at any time, also while playing.",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/pace" , handlers.setMyPace , mcp.Tool{
 		Name: "set_play_pace",
-		Title: "Set how fast computer moves are shown",
-		Description: "Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.",
+		Title: "Set your default pace",
+		Description: "The pace a table you open starts with: how long each move stays up before a bot, or a seat on autoplay, makes the next. Tables already open keep theirs (POST /api/games/{game_id}/pace). 2000 for someone who never chose.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/seat-bot" , handlers.hostSeatBot , mcp.Tool{
 		Name: "set_seat_bot",
@@ -2247,7 +2258,7 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/seat" , handlers.setSeatOptions , mcp.Tool{
 		Name: "set_seat_options",
 		Title: "Your options at a table",
-		Description: "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
+		Description: "Turn autoplay on or off for your own seat. Autoplay is a move of its own in the log. Replies with your new view.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/shortcuts" , handlers.setMyShortcuts , mcp.Tool{
 		Name: "set_shortcuts",

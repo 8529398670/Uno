@@ -17,9 +17,8 @@ import (
 // pause apart, so the table can watch. The thinking is in server/engine
 // (bot.go); this file only drives it.
 
-// The wait before each computer move is the table's pace: the slowest the
-// people seated chose (models.BotPause, pace.go), never under 150 ms, so a
-// page watching bots stays inside the request limit.
+// The wait before each computer move is the table's pace (models/pace.go),
+// never under 150 ms, so a page watching bots stays inside the request limit.
 
 // catchPause is the least a bot waits while somebody can be caught.
 const catchPause = 2 * time.Second
@@ -71,8 +70,16 @@ func ( handlers *Handlers ) kickBotsIn( scope string , game *models.Game ) {
 // gives it back, so an instance being archived or restored stops it.
 func ( handlers *Handlers ) runBots( scope string , game_id string ) {
 	for {
-		time.Sleep( handlers.botPause( scope , game_id ) )
-		moved , err := handlers.botStep( scope , game_id )
+		version , pause , due , err := handlers.botWait( scope , game_id )
+		if err == nil && due == false { break }
+		if err == nil {
+			time.Sleep( pause )
+			// Someone moved meanwhile: their move stays up its full time too.
+			now , _ , _ , now_err := handlers.botWait( scope , game_id )
+			if now_err == nil && now != version { continue }
+		}
+		moved := false
+		if err == nil { moved , err = handlers.botStep( scope , game_id ) }
 		if err != nil {
 			handlers.botFault( scope , game_id , err )
 			break
@@ -94,21 +101,20 @@ func ( handlers *Handlers ) rekickBots( scope string , game_id string ) {
 	if err == nil { handlers.kickBotsIn( scope , game ) }
 }
 
-// botPause is how long to wait before the game's next computer move.
-func ( handlers *Handlers ) botPause( scope string , game_id string ) ( pause time.Duration ) {
-	pause = time.Duration( models.DefaultPaceMs ) * time.Millisecond
+// botWait is whether the game has a computer move to make now, how long to
+// wait before it, and the version of the game that goes for.
+func ( handlers *Handlers ) botWait( scope string , game_id string ) ( version int , pause time.Duration , due bool , err error ) {
 	store , give_back , err := handlers.Instances.Acquire( scope )
 	if err != nil { return }
 	defer give_back()
 	game , err := models.GetGame( store , game_id )
 	if err != nil { return }
+	if state , state_err := game.Engine(); state_err == nil { version = state.Version }
+	due = game.BotDue()
+	pause = game.BotPause()
 	// People get a moment to call UNO, or to catch somebody who has not,
 	// before a bot does or play goes on.
-	if game.CatchOpen() { defer func() { pause = max( pause , catchPause ) }() }
-	pause = models.BotPause( game , func( user_id uint64 ) ( user *models.User ) {
-		user , _ = handlers.accountIn( scope , store , user_id )
-		return
-	} )
+	if game.CatchOpen() { pause = max( pause , catchPause ) }
 	return
 }
 

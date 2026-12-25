@@ -43,7 +43,7 @@ func playOne( t *testing.T , store *db.Store , game_id string ) ( game *Game ) {
 // undoTable is a game of two people, 1 the host, and bots, just dealt.
 func undoTable( t *testing.T , store *db.Store , bots int ) ( game *Game ) {
 	t.Helper()
-	game , err := CreateGame( store , "Table" , 4 , engine.DefaultOptions() , 1 , "Ana" )
+	game , err := CreateGame( store , "Table" , 4 , engine.DefaultOptions() , 0 , 1 , "Ana" )
 	if err != nil { t.Fatal( err ) }
 	if _ , err = JoinGame( store , game.ID , 2 , "Ben" ); err != nil { t.Fatal( err ) }
 	for range bots {
@@ -121,7 +121,7 @@ func TestUndoTheWinningMove( t *testing.T ) {
 	store := testStore( t )
 	options := engine.DefaultOptions()
 	options.Target = engine.TargetRound
-	game , _ := CreateGame( store , "Round" , 2 , options , 1 , "Ana" )
+	game , _ := CreateGame( store , "Round" , 2 , options , 0 , 1 , "Ana" )
 	JoinGame( store , game.ID , 2 , "Ben" )
 	StartGame( store , game.ID , 1 )
 	for moves := 0; ; moves++ {
