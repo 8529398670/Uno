@@ -913,6 +913,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.leaveGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/redo" , apidoc.Op{
+		Summary: "Redo the move undone last",
+		Description: "Makes the move the latest undo took back again, exactly as it was. Who may is as for undo. Any new move in between ends what can be redone. Replies with your new view.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.redoMove , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/rename" , apidoc.Op{
 		Summary: "Rename a game",
 		Description: "The host, or an admin, gives a table a new name.",
@@ -925,6 +931,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.restoreGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/resume" , apidoc.Op{
+		Summary: "Let the bots go on",
+		Description: "After an undo or a redo the bots wait, so they do not make the same move again at once. Anyone seated may let them go on.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.resumeBots , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/seat" , apidoc.Op{
 		Summary: "Your options at a table",
 		Description: "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
@@ -949,6 +961,18 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 404 , 409 },
 	} , handlers.gameState , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/undo" , apidoc.Op{
+		Summary: "Undo the latest move",
+		Description: "Puts the game back to before its latest move, whoever made it, a bot included. The host may, and everyone seated once the host allows it (POST /api/games/{game_id}/undo-access). Bots then wait until a person moves or POST /api/games/{game_id}/resume. Replies with your new view.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.undoMove , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/undo-access" , apidoc.Op{
+		Summary: "Choose who may undo",
+		Description: "The host lets everyone seated undo and redo moves, or keeps it to themselves, which is how a table starts. Can be changed at any time.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.setUndoAccess , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "GET" , "/api/health" , apidoc.Op{
 		Summary: "Is the process up",
 		Tag: "Monitoring",
@@ -2152,6 +2176,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		ReadOnly: true,
 		Enabled: handlers.filesOn,
 	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/redo" , handlers.redoMove , mcp.Tool{
+		Name: "redo_move",
+		Title: "Redo the move undone last",
+		Description: "Makes the move the latest undo took back again, exactly as it was. Who may is as for undo. Any new move in between ends what can be redone. Replies with your new view.",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/bots/remove" , handlers.removeBot , mcp.Tool{
 		Name: "remove_bot",
 		Title: "Remove a bot",
@@ -2171,6 +2200,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "restore_game",
 		Title: "Undo deleting a game",
 		Description: "Puts back a game deleted in the last 10 minutes, as it was, with its history and chat. Whoever deleted it, or an admin, may restore it.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/resume" , handlers.resumeBots , mcp.Tool{
+		Name: "resume_bots",
+		Title: "Let the bots go on",
+		Description: "After an undo or a redo the bots wait, so they do not make the same move again at once. Anyone seated may let them go on.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/sessions/revoke-others" , handlers.revokeMyOtherSessions , mcp.Tool{
 		Name: "revoke_my_other_sessions",
@@ -2230,10 +2264,20 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Title: "Replace your own themes",
 		Description: "Replace your whole list of color themes (1 to 40) and pick the one you use. themes: null goes back to following the app's defaults. A theme is the Theme schema in the API reference (config/api.json): id, name, mode light|dark, accent, second, and optional colors as #rrggbb. whoami shows the current list.",
 	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/undo-access" , handlers.setUndoAccess , mcp.Tool{
+		Name: "set_undo_access",
+		Title: "Choose who may undo",
+		Description: "The host lets everyone seated undo and redo moves, or keeps it to themselves, which is how a table starts. Can be changed at any time.",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/start" , handlers.startGame , mcp.Tool{
 		Name: "start_game",
 		Title: "Start a game",
 		Description: "The host deals to the players seated now (2-10). Seats close.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/undo" , handlers.undoMove , mcp.Tool{
+		Name: "undo_move",
+		Title: "Undo the latest move",
+		Description: "Puts the game back to before its latest move, whoever made it, a bot included. The host may, and everyone seated once the host allows it (POST /api/games/{game_id}/undo-access). Bots then wait until a person moves or POST /api/games/{game_id}/resume. Replies with your new view.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/me" , handlers.getMe , mcp.Tool{
 		Name: "whoami",

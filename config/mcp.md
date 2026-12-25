@@ -97,10 +97,12 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`mark_chat_read`](#mark_chat_read) | [`POST /api/chat/{channel}/read`](api.md#post-apichatchannelread) | any key | Mark a chat read |
 | [`mint_api_key`](#mint_api_key) | [`POST /api/keys/self/mint`](api.md#post-apikeysselfmint) | any key | Make a short-lived key for an agent |
 | [`my_storage`](#my_storage) | [`GET /api/account/storage`](api.md#get-apiaccountstorage) | any key | Your storage |
+| [`redo_move`](#redo_move) | [`POST /api/games/{game_id}/redo`](api.md#post-apigamesgame_idredo) | any key | Redo the move undone last |
 | [`remove_bot`](#remove_bot) | [`POST /api/games/{game_id}/bots/remove`](api.md#post-apigamesgame_idbotsremove) | any key | Remove a bot |
 | [`rename_account`](#rename_account) | [`POST /api/account/rename`](api.md#post-apiaccountrename) | any key | Rename your account |
 | [`rename_game`](#rename_game) | [`POST /api/games/{game_id}/rename`](api.md#post-apigamesgame_idrename) | any key | Rename a game |
 | [`restore_game`](#restore_game) | [`POST /api/games/{game_id}/restore`](api.md#post-apigamesgame_idrestore) | any key | Undo deleting a game |
+| [`resume_bots`](#resume_bots) | [`POST /api/games/{game_id}/resume`](api.md#post-apigamesgame_idresume) | any key | Let the bots go on |
 | [`revoke_my_other_sessions`](#revoke_my_other_sessions) | [`POST /api/account/sessions/revoke-others`](api.md#post-apiaccountsessionsrevoke-others) | any key | Sign out all your devices |
 | [`revoke_my_session`](#revoke_my_session) | [`POST /api/account/sessions/{session_id}/revoke`](api.md#post-apiaccountsessionssession_idrevoke) | any key | Sign out one of your devices |
 | [`revoke_my_session_bulk`](#revoke_my_session_bulk) | [`POST /api/bulk/account/sessions/revoke`](api.md#post-apibulkaccountsessionsrevoke) | any key | Sign out one of your devices, for many at once |
@@ -112,7 +114,9 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`set_shortcuts`](#set_shortcuts) | [`POST /api/account/shortcuts`](api.md#post-apiaccountshortcuts) | any key | Change your keyboard shortcuts |
 | [`set_theme`](#set_theme) | [`POST /api/account/theme`](api.md#post-apiaccounttheme) | any key | Pick your theme |
 | [`set_themes`](#set_themes) | [`POST /api/account/themes`](api.md#post-apiaccountthemes) | any key | Replace your own themes |
+| [`set_undo_access`](#set_undo_access) | [`POST /api/games/{game_id}/undo-access`](api.md#post-apigamesgame_idundo-access) | any key | Choose who may undo |
 | [`start_game`](#start_game) | [`POST /api/games/{game_id}/start`](api.md#post-apigamesgame_idstart) | any key | Start a game |
+| [`undo_move`](#undo_move) | [`POST /api/games/{game_id}/undo`](api.md#post-apigamesgame_idundo) | any key | Undo the latest move |
 | [`whoami`](#whoami) | [`GET /api/me`](api.md#get-apime) | any key | Who am I |
 
 ## add_bot
@@ -1643,6 +1647,22 @@ How many bytes your files use, and your quota (files.quota_bytes_per_user, alway
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 
+## redo_move
+
+Makes the move the latest undo took back again, exactly as it was. Who may is as for undo. Any new move in between ends what can be redone. Replies with your new view.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/redo`](api.md#post-apigamesgame_idredo) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
 ## remove_bot
 
 The host takes a computer player's seat away in a game that has not started.
@@ -1701,6 +1721,22 @@ Puts back a game deleted in the last 10 minutes, as it was, with its history and
 |  |  |
 |---|---|
 | Route | [`POST /api/games/{game_id}/restore`](api.md#post-apigamesgame_idrestore) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
+## resume_bots
+
+After an undo or a redo the bots wait, so they do not make the same move again at once. Anyone seated may let them go on.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/resume`](api.md#post-apigamesgame_idresume) |
 | Read only | no |
 | Destructive | no |
 
@@ -1923,6 +1959,23 @@ Replace your whole list of color themes (1 to 40) and pick the one you use. them
 | `themes[].second` | string | yes |  | Says where you are: active nav item, headings, info. |
 | `themes[].surface` | string | no |  | Cards. Left out: the mode's own. |
 
+## set_undo_access
+
+The host lets everyone seated undo and redo moves, or keeps it to themselves, which is how a table starts. Can be changed at any time.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/undo-access`](api.md#post-apigamesgame_idundo-access) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `everyone` | boolean | yes |  | true lets everyone seated undo and redo; false keeps it to the host. |
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
 ## start_game
 
 The host deals to the players seated now (2-10). Seats close.
@@ -1930,6 +1983,22 @@ The host deals to the players seated now (2-10). Seats close.
 |  |  |
 |---|---|
 | Route | [`POST /api/games/{game_id}/start`](api.md#post-apigamesgame_idstart) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
+## undo_move
+
+Puts the game back to before its latest move, whoever made it, a bot included. The host may, and everyone seated once the host allows it (POST /api/games/{game_id}/undo-access). Bots then wait until a person moves or POST /api/games/{game_id}/resume. Replies with your new view.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/undo`](api.md#post-apigamesgame_idundo) |
 | Read only | no |
 | Destructive | no |
 

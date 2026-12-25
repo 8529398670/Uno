@@ -241,6 +241,7 @@ const Hand = {
 			return;
 		}
 		if ( this.selected !== id ) {
+			CardKeys.clear();
 			this.selected = id;
 			this.paint();
 			return;
@@ -286,9 +287,16 @@ const Hand = {
 		if ( !open.length ) return false;
 		const at = open.indexOf( this.selected );
 		const id = at < 0 ? open[ delta > 0 ? 0 : open.length - 1 ] : open[ ( at + delta + open.length ) % open.length ];
+		this.pick( id );
+		return true;
+	},
+
+	// Lifts a card, or none, and gives it the focus.
+	pick( id ) {
+		const focused = document.activeElement;
+		if ( id ) this.nodes.get( id ).focus( { preventScroll: true } );
+		else if ( this.element.contains( focused ) ) focused.blur();
 		this.selected = id;
 		this.paint();
-		this.nodes.get( id ).focus( { preventScroll: true } );
-		return true;
 	},
 };

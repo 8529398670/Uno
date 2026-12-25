@@ -88,6 +88,10 @@ type Game struct {
 	Seats      []Seat          `json:"seats"`
 	Options    engine.Options  `json:"options"`
 	State      json.RawMessage `json:"state,omitempty"`
+	// Undo is what undoing and redoing moves needs, and UndoAll whether
+	// everyone seated may, not only the host (undo.go).
+	Undo       GameUndo        `json:"undo,omitzero"`
+	UndoAll    bool            `json:"undo_all,omitempty"`
 	CreatedAt  time.Time       `json:"created_at"`
 	UpdatedAt  time.Time       `json:"updated_at"`
 }
@@ -167,11 +171,17 @@ func ListGames( store *db.Store ) ( games []*Game , err error ) {
 // A change that moves the rules state to a new version also records that
 // version in the game's history, in the same transaction.
 func UpdateGame( store *db.Store , game_id string , mutate func( game *Game ) error ) ( game *Game , err error ) {
+	game , err = changeGame( store , game_id , func( tx *db.Tx , found *Game ) error { return mutate( found ) } )
+	return
+}
+
+// changeGame is UpdateGame for a change that reads the store as well.
+func changeGame( store *db.Store , game_id string , mutate func( tx *db.Tx , game *Game ) error ) ( game *Game , err error ) {
 	err = store.Write( func( tx *db.Tx ) ( tx_err error ) {
 		found := &Game{}
 		if tx_err = tx.Get( db.BucketGames , []byte( game_id ) , found ); tx_err != nil { return }
 		before , had := markOf( found.State )
-		if tx_err = mutate( found ); tx_err != nil { return }
+		if tx_err = mutate( tx , found ); tx_err != nil { return }
 		found.UpdatedAt = time.Now().UTC()
 		after , has := markOf( found.State )
 		changed := has && ( !had || after.Version != before.Version )
@@ -317,7 +327,7 @@ var errNoBotMove = errors.New( "no bot move" )
 // rules refuse is replaced by the bot's always-legal fallback.
 func BotStep( store *db.Store , game_id string ) ( game *Game , moved bool , err error ) {
 	game , err = UpdateGame( store , game_id , func( found *Game ) ( step_err error ) {
-		if found.Status != GamePlaying {
+		if found.Status != GamePlaying || found.Undo.Held {
 			step_err = errNoBotMove
 			return
 		}
@@ -328,12 +338,13 @@ func BotStep( store *db.Store , game_id string ) ( game *Game , moved bool , err
 			step_err = errNoBotMove
 			return
 		}
-		rng := gameRNG()
+		rng , before := gameRNG() , current.Version
 		if step_err = engine.Apply( current , rng , seat , action ); step_err != nil {
 			if !engine.IsRule( step_err ) { return }
 			if step_err = engine.Apply( current , rng , current.Turn , engine.BotFallback( current , current.Turn ) ); step_err != nil { return }
 		}
 		if current.Phase == engine.PhaseFinished { found.Status = GameFinished }
+		found.moved( before , current.Version )
 		found.State , step_err = json.Marshal( current )
 		return
 	} )
@@ -347,6 +358,11 @@ func BotStep( store *db.Store , game_id string ) ( game *Game , moved bool , err
 
 // BotDue is whether a bot has a move to make in game now.
 func ( game *Game ) BotDue() ( due bool ) {
+	due = !game.Undo.Held && game.botHasMove()
+	return
+}
+
+func ( game *Game ) botHasMove() ( due bool ) {
 	if game.Status != GamePlaying { return }
 	state , err := game.Engine()
 	if err != nil { return }
@@ -411,6 +427,7 @@ func StartGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game
 		state := engine.New( gameRNG() , seats , found.Rules() )
 		if found.State , start_err = json.Marshal( state ); start_err != nil { return }
 		found.Status = GamePlaying
+		found.moved( 0 , state.Version )
 		return
 	} )
 	return
@@ -431,7 +448,9 @@ func PlayGame( store *db.Store , game_id string , user_id uint64 , action engine
 			play_err = ErrNotInGame
 			return
 		}
+		before := current.Version
 		if play_err = engine.Apply( current , gameRNG() , seat , action ); play_err != nil { return }
+		found.moved( before , current.Version )
 		if current.Phase == engine.PhaseFinished { found.Status = GameFinished }
 		if found.State , play_err = json.Marshal( current ); play_err != nil { return }
 		state = current
@@ -458,6 +477,8 @@ func EndGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game ,
 		engine.EndGame( current )
 		if found.State , end_err = json.Marshal( current ); end_err != nil { return }
 		found.Status = GameFinished
+		// A game ended by hand stays ended.
+		found.Undo = GameUndo{}
 		return
 	} )
 	return
@@ -568,6 +589,8 @@ func AdminEndGame( store *db.Store , game_id string ) ( game *Game , err error )
 		engine.EndGame( current )
 		if found.State , end_err = json.Marshal( current ); end_err != nil { return }
 		found.Status = GameFinished
+		// A game ended by hand stays ended.
+		found.Undo = GameUndo{}
 		return
 	} )
 	return

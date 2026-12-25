@@ -429,9 +429,10 @@ Shortcuts.register( { id: "search" , label: "shortcuts.search" , keys: [ "/" ],
 	run: () => ( Shortcuts.focusSearch() ? undefined : false ) } );
 Shortcuts.register( { id: "help" , label: "shortcuts.help" , keys: [ "?" ],
 	run: () => ( Shortcuts.listed() ? Shortcuts.showList() : false ) } );
-Shortcuts.register( { id: "undo" , label: "shortcuts.undo" , keys: [ "Mod+Z" ] , run: () => { Undo.undo(); } } );
+// At a game table these are the game's moves (play_undo.js).
+Shortcuts.register( { id: "undo" , label: "shortcuts.undo" , keys: [ "Mod+Z" ] , run: () => { if ( !PlayUndo.key( "undo" ) ) Undo.undo(); } } );
 Shortcuts.register( { id: "redo" , label: "shortcuts.redo",
-	keys: { mac: [ "Mod+Shift+Z" ] , other: [ "Mod+Y" , "Mod+Shift+Z" ] } , run: () => { Undo.redo(); } } );
+	keys: { mac: [ "Mod+Shift+Z" ] , other: [ "Mod+Y" , "Mod+Shift+Z" ] } , run: () => { if ( !PlayUndo.key( "redo" ) ) Undo.redo(); } } );
 Shortcuts.register( { id: "edit_save" , label: "shortcuts.edit_save" , keys: [ "Enter" ] , context: "editing" } );
 Shortcuts.register( { id: "edit_cancel" , label: "shortcuts.edit_cancel" , keys: [ "Escape" ] , context: "editing" } );
 // Bootstrap closes a dialog on Esc itself; this is for any other keys chosen.

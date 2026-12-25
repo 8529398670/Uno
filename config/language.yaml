@@ -154,6 +154,7 @@ fresh:
 # is nothing left to undo or redo; it is empty, so that toast is off. Empty
 # button keys drop the button and keep the toast.
 undo:
+  undo_access: "who may undo"
   undone: "Undone:"
   redone: "Redone:"
   nothing: ""
@@ -1352,6 +1353,10 @@ play:
   given_back_toast: "{name} has the seat back."
   autoplay: "Autoplay"
   autoplay_help: "A bot plays your cards until you switch this off."
+  undo: "Undo the last move"
+  redo: "Redo the move"
+  undo_everyone: "Let everyone undo"
+  undo_everyone_help: "Everyone at the table can undo and redo moves. When this is off, only you can."
   pace: "Pace at this table"
   pace_account: "How fast bots play at your tables"
   pace_help: "How long each bot's move stays up. The bots wait for the slowest pace at the table."
@@ -1391,6 +1396,23 @@ cards:
     D: "draw two"
     W: "Wild"
     F: "Wild draw four"
+  # Written on the card itself, so keep them short.
+  words:
+    S: "SKIP"
+    V: "REVERSE"
+    D: "DRAW 2"
+    W: "WILD"
+    F: "DRAW 4"
+
+# Playing from the keyboard (static/js/card_keys.js), in the line over your
+# hand. {typed} is what was typed, {card} a card, {cards} several.
+card_keys:
+  help: "Type a card to pick it: 9, or g9 for the green 9. The color can be left off when only one card you can play fits. Colors are r, y, g and b. For the other cards type s for skip, v for reverse, +2 for draw two, w for wild and +4 for wild draw four. Enter plays the card, and Esc or Shift lets it go. When a wild asks for its color, press the color's letter."
+  preview: "{typed}: {card}. Enter plays it."
+  which: "{typed}: {cards}? Add a color letter."
+  which_draw: "{typed}: {cards}?"
+  none: "{typed}: you can't play that now."
+  or: "{first} or {last}"
 
 # The table itself (static/js/table.js). {name} is a player, {cards} a count
 # from card or cards.
@@ -1448,6 +1470,11 @@ table:
   round_points: "{n} points from the cards left. The game is to {target}."
   round_value: "The cards left were worth {n} points."
   next_round: "Next round"
+  held: "The bots are waiting after the undo."
+  resume: "Resume"
+  undo_not_allowed: "Only the host can undo at this table."
+  nothing_to_undo: "There is no move to undo."
+  nothing_to_redo: "There is no move to redo."
   back: "Back to the tables"
   # A word at a seat, for a moment, when something happens there.
   bubble:
@@ -1512,6 +1539,8 @@ log:
   auto_on_you: "You turn autoplay on."
   auto_off: "{name} turns autoplay off."
   auto_off_you: "You turn autoplay off."
+  undo: "{by} undoes the last move."
+  redo: "{by} redoes the move."
 
 # Stepping back through a game's moves (static/js/replay.js).
 replay:

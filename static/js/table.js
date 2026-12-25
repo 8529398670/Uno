@@ -145,9 +145,10 @@ const Table = {
 		this.renderSeats();
 		this.renderCenter();
 		this.renderMine();
+		Hand.render( view , new Set( legal && !Replay.active ? legal.cards : [] ) );
+		CardKeys.refresh();
 		this.renderPrompt();
 		this.renderResult();
-		Hand.render( view , new Set( legal && !Replay.active ? legal.cards : [] ) );
 		this.renderPlayers();
 		this.renderLog();
 	},
@@ -285,7 +286,7 @@ const Table = {
 	// What you are asked, or may do besides playing a card.
 	renderPrompt() {
 		this.drawPrompt();
-		Dom.text( Dom.get( "table-status" ) , this.question || this.statusText() );
+		Dom.text( Dom.get( "table-status" ) , CardKeys.text() || this.question || this.statusText() );
 	},
 
 	drawPrompt() {
@@ -294,6 +295,9 @@ const Table = {
 		const player = view.you >= 0 ? view.players[ view.you ] : null;
 		const state = [ this.asking && this.asking.kind + this.asking.card , view.phase , view.turn === view.you , view.pending , player && player.auto ];
 		if ( legal ) state.push( legal.draw , legal.pass , legal.accept , legal.challenge , legal.color , legal.cards.length > 0 , legal.bluff );
+		// The bots wait after an undo, until a person moves or says go on.
+		const held = !Replay.active && Boolean( player ) && this.game.undo.bot_waiting && !this.asking;
+		state.push( held );
 		if ( this.asking && this.asking.kind === "swap" ) state.push( view.players.map( ( one ) => one.cards ) );
 		const key = JSON.stringify( state );
 		if ( key === this.prompted ) return;
@@ -325,6 +329,10 @@ const Table = {
 				if ( legal.challenge ) nodes.push( this.button( "table.challenge" , "btn-outline-danger" , () => this.move( { type: "challenge" } ) ) );
 			} else if ( legal.pass ) nodes.push( this.button( "table.keep" , "btn-primary" , () => this.move( { type: "pass" } ) ) );
 			else if ( legal.draw ) nodes.push( this.button( "table.draw" , legal.cards.length ? "btn-outline-primary" : "btn-primary" , () => this.draw() ) );
+		}
+		if ( held ) {
+			this.question = I18n.get( "table.held" );
+			nodes.push( this.button( "table.resume" , "btn-primary" , () => PlayUndo.resume() ) );
 		}
 		Dom.swap( Dom.get( "table-prompt" ) , ...nodes );
 	},

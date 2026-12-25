@@ -23,7 +23,7 @@ const PlayKeys = {
 	},
 
 	step( delta ) {
-		return this.legal() && !Table.asking && Hand.step( delta ) ? undefined : false;
+		return this.legal() && !Table.asking && CardKeys.step( delta ) ? undefined : false;
 	},
 
 	// The nth button of the question being asked: a color, or whom to swap with.

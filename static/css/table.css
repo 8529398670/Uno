@@ -77,6 +77,7 @@
 /* ---- the screen ---- */
 
 .play-bar { flex: 1 1 auto; min-width: 0; }
+.play-bar .btn:disabled { border-color: transparent; }
 .play-name { min-width: 0; color: var(--app-bar-text); }
 .play-mode { overflow: hidden; scrollbar-gutter: auto; }
 .play-mode .app-brand .text-truncate, .play-mode .navbar-text { display: none !important; }

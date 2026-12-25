@@ -16,6 +16,7 @@ const Play = {
 		this.me = me;
 		Table.init( me );
 		Replay.init();
+		PlayUndo.init();
 		const root = document.documentElement;
 		try {
 			root.classList.toggle( "play-side-hidden" , window.localStorage.getItem( this.sideKey ) === "hidden" );
@@ -150,6 +151,7 @@ const Play = {
 		Dom.show( Dom.get( "play-mine" ) , game.status === "playing" && Boolean( player ) );
 		if ( player ) Dom.get( "table-autoplay" ).checked = player.auto;
 		Dom.get( "table-pace" ).value = mine && mine.pace_ms != null ? String( mine.pace_ms ) : "";
+		PlayUndo.render( game );
 		Dom.text( Dom.get( "play-settings" ) , Games.summary( game ) );
 	},
 

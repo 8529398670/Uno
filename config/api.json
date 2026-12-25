@@ -313,6 +313,39 @@
             ],
             "type": "string"
           },
+          "undo": {
+            "description": "Undoing and redoing moves at this table.",
+            "properties": {
+              "bot_waiting": {
+                "description": "A bot has a move, but waits after an undo until a person moves or POST /api/games/{game_id}/resume.",
+                "type": "boolean"
+              },
+              "can_redo": {
+                "description": "A move was undone and can be made again. Any new move ends that.",
+                "type": "boolean"
+              },
+              "can_undo": {
+                "description": "There is a move to undo.",
+                "type": "boolean"
+              },
+              "everyone": {
+                "description": "Whether the host lets everyone seated undo and redo, not only themselves.",
+                "type": "boolean"
+              },
+              "may": {
+                "description": "Whether you may undo and redo here.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "bot_waiting",
+              "can_redo",
+              "can_undo",
+              "everyone",
+              "may"
+            ],
+            "type": "object"
+          },
           "updated_at": {
             "format": "date-time",
             "type": "string"
@@ -336,6 +369,7 @@
           "round",
           "seats",
           "status",
+          "undo",
           "updated_at",
           "version"
         ],
@@ -747,6 +781,39 @@
             ],
             "type": "string"
           },
+          "undo": {
+            "description": "Undoing and redoing moves at this table.",
+            "properties": {
+              "bot_waiting": {
+                "description": "A bot has a move, but waits after an undo until a person moves or POST /api/games/{game_id}/resume.",
+                "type": "boolean"
+              },
+              "can_redo": {
+                "description": "A move was undone and can be made again. Any new move ends that.",
+                "type": "boolean"
+              },
+              "can_undo": {
+                "description": "There is a move to undo.",
+                "type": "boolean"
+              },
+              "everyone": {
+                "description": "Whether the host lets everyone seated undo and redo, not only themselves.",
+                "type": "boolean"
+              },
+              "may": {
+                "description": "Whether you may undo and redo here.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "bot_waiting",
+              "can_redo",
+              "can_undo",
+              "everyone",
+              "may"
+            ],
+            "type": "object"
+          },
           "updated_at": {
             "format": "date-time",
             "type": "string"
@@ -762,6 +829,7 @@
           "options",
           "seats",
           "status",
+          "undo",
           "updated_at"
         ],
         "type": "object"
@@ -15156,6 +15224,426 @@
         ]
       }
     },
+    "/api/games/{game_id}/redo": {
+      "post": {
+        "description": "Makes the move the latest undo took back again, exactly as it was. Who may is as for undo. Any new move in between ends what can be redone. Replies with your new view.",
+        "operationId": "post_api_games_game_id_redo",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    },
+                    "view": {
+                      "description": "The game as you may see it: your own hand, how many cards everybody else holds, the pile, the log, and under legal what you may do now.",
+                      "properties": {
+                        "color": {
+                          "description": "The color to follow; empty while one is being named.",
+                          "type": "string"
+                        },
+                        "dealer": {
+                          "type": "integer"
+                        },
+                        "deck_count": {
+                          "type": "integer"
+                        },
+                        "dir": {
+                          "description": "1 when play goes up through the seats, -1 when down.",
+                          "type": "integer"
+                        },
+                        "discard_count": {
+                          "type": "integer"
+                        },
+                        "drawn": {
+                          "description": "The card you just drew and may play.",
+                          "type": "string"
+                        },
+                        "exposed": {
+                          "description": "The seat with one card that has not called UNO, or -1.",
+                          "type": "integer"
+                        },
+                        "hand": {
+                          "description": "Your cards, sorted. A card is its color (R, Y, G, B), its face (0-9, S skip, V reverse, D +2) and a or b; a wild is W, or F for a Wild +4, and a to d.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "legal": {
+                          "description": "What you may do now; null when you are watching.",
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "accept": {
+                                  "description": "Whether you may take the draw cards aimed at you.",
+                                  "type": "boolean"
+                                },
+                                "bluff": {
+                                  "description": "Whether playing a Wild +4 now would be a bluff: you hold the color it replaces.",
+                                  "type": "boolean"
+                                },
+                                "call_uno": {
+                                  "description": "Whether the next card you play leaves you with one: send uno true with it.",
+                                  "type": "boolean"
+                                },
+                                "cards": {
+                                  "description": "The cards you may play. A Wild +4 is always here; see bluff.",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "catch": {
+                                  "description": "Whether you may catch the seat in exposed.",
+                                  "type": "boolean"
+                                },
+                                "challenge": {
+                                  "description": "Whether you may challenge the Wild +4 aimed at you.",
+                                  "type": "boolean"
+                                },
+                                "color": {
+                                  "description": "Whether you must name a color for the wild turned up.",
+                                  "type": "boolean"
+                                },
+                                "draw": {
+                                  "type": "boolean"
+                                },
+                                "jump_in": {
+                                  "description": "Whether cards are ones you may play out of turn.",
+                                  "type": "boolean"
+                                },
+                                "next_round": {
+                                  "type": "boolean"
+                                },
+                                "pass": {
+                                  "description": "Whether you may keep the card you drew.",
+                                  "type": "boolean"
+                                },
+                                "swap": {
+                                  "description": "The seats a 7 may swap hands with (target); empty when a 7 is an ordinary card.",
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "uno": {
+                                  "description": "Whether you may still call UNO for the card you have left.",
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "accept",
+                                "bluff",
+                                "call_uno",
+                                "cards",
+                                "catch",
+                                "challenge",
+                                "color",
+                                "draw",
+                                "jump_in",
+                                "next_round",
+                                "pass",
+                                "swap",
+                                "uno"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "log": {
+                          "items": {
+                            "properties": {
+                              "args": {
+                                "type": "object"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "n": {
+                                "type": "integer"
+                              },
+                              "only": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "private": {
+                                "type": "object"
+                              },
+                              "seat": {
+                                "type": "integer"
+                              },
+                              "v": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "n",
+                              "seat",
+                              "v"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "options": {
+                          "properties": {
+                            "auto_uno": {
+                              "description": "UNO is called for everybody, and nobody can be caught.",
+                              "type": "boolean"
+                            },
+                            "draw_until": {
+                              "description": "Drawing goes on until a card can be played.",
+                              "type": "boolean"
+                            },
+                            "jump_in": {
+                              "description": "A card with the same color and face as the one on top may be played out of turn.",
+                              "type": "boolean"
+                            },
+                            "seven_zero": {
+                              "description": "A 7 swaps hands with a player you name; a 0 passes every hand along in the direction of play.",
+                              "type": "boolean"
+                            },
+                            "stacking": {
+                              "description": "A +2 may be answered with a +2 and a +4 with a +4, passing the growing pile on.",
+                              "type": "boolean"
+                            },
+                            "target": {
+                              "description": "The points that win the game; 0 plays a single round.",
+                              "enum": [
+                                0,
+                                200,
+                                500
+                              ],
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "auto_uno",
+                            "draw_until",
+                            "jump_in",
+                            "seven_zero",
+                            "stacking",
+                            "target"
+                          ],
+                          "type": "object"
+                        },
+                        "pending": {
+                          "description": "How many cards the seat on turn must take or answer.",
+                          "type": "integer"
+                        },
+                        "pending_by": {
+                          "type": "integer"
+                        },
+                        "phase": {
+                          "enum": [
+                            "color",
+                            "play",
+                            "drawn",
+                            "answer",
+                            "round_over",
+                            "finished"
+                          ],
+                          "type": "string"
+                        },
+                        "players": {
+                          "items": {
+                            "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
+                              "bot": {
+                                "type": "boolean"
+                              },
+                              "called": {
+                                "description": "Whether they have called UNO for the one card they hold.",
+                                "type": "boolean"
+                              },
+                              "cards": {
+                                "type": "integer"
+                              },
+                              "color": {
+                                "type": "integer"
+                              },
+                              "hand": {
+                                "description": "Their cards, shown once the round is over.",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "score": {
+                                "type": "integer"
+                              },
+                              "user_id": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "auto",
+                              "bot",
+                              "called",
+                              "cards",
+                              "color",
+                              "name",
+                              "score",
+                              "user_id"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "recent": {
+                          "description": "The last few discards, the top one last.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "round": {
+                          "type": "integer"
+                        },
+                        "round_points": {
+                          "type": "integer"
+                        },
+                        "round_winner": {
+                          "type": "integer"
+                        },
+                        "top": {
+                          "description": "The card on top of the pile.",
+                          "type": "string"
+                        },
+                        "turn": {
+                          "type": "integer"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "winner": {
+                          "type": "integer"
+                        },
+                        "you": {
+                          "description": "Your seat, or -1 when you are watching.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "color",
+                        "dealer",
+                        "deck_count",
+                        "dir",
+                        "discard_count",
+                        "drawn",
+                        "exposed",
+                        "hand",
+                        "legal",
+                        "log",
+                        "options",
+                        "pending",
+                        "pending_by",
+                        "phase",
+                        "players",
+                        "recent",
+                        "round",
+                        "round_points",
+                        "round_winner",
+                        "top",
+                        "turn",
+                        "version",
+                        "winner",
+                        "you"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "game",
+                    "view"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Redo the move undone last",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
     "/api/games/{game_id}/rename": {
       "post": {
         "description": "The host, or an admin, gives a table a new name.",
@@ -15331,6 +15819,90 @@
           }
         ],
         "summary": "Undo deleting a game",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/resume": {
+      "post": {
+        "description": "After an undo or a redo the bots wait, so they do not make the same move again at once. Anyone seated may let them go on.",
+        "operationId": "post_api_games_game_id_resume",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    }
+                  },
+                  "required": [
+                    "game"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Let the bots go on",
         "tags": [
           "Games"
         ]
@@ -16364,6 +16936,517 @@
           }
         ],
         "summary": "See a game being played",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/undo": {
+      "post": {
+        "description": "Puts the game back to before its latest move, whoever made it, a bot included. The host may, and everyone seated once the host allows it (POST /api/games/{game_id}/undo-access). Bots then wait until a person moves or POST /api/games/{game_id}/resume. Replies with your new view.",
+        "operationId": "post_api_games_game_id_undo",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    },
+                    "view": {
+                      "description": "The game as you may see it: your own hand, how many cards everybody else holds, the pile, the log, and under legal what you may do now.",
+                      "properties": {
+                        "color": {
+                          "description": "The color to follow; empty while one is being named.",
+                          "type": "string"
+                        },
+                        "dealer": {
+                          "type": "integer"
+                        },
+                        "deck_count": {
+                          "type": "integer"
+                        },
+                        "dir": {
+                          "description": "1 when play goes up through the seats, -1 when down.",
+                          "type": "integer"
+                        },
+                        "discard_count": {
+                          "type": "integer"
+                        },
+                        "drawn": {
+                          "description": "The card you just drew and may play.",
+                          "type": "string"
+                        },
+                        "exposed": {
+                          "description": "The seat with one card that has not called UNO, or -1.",
+                          "type": "integer"
+                        },
+                        "hand": {
+                          "description": "Your cards, sorted. A card is its color (R, Y, G, B), its face (0-9, S skip, V reverse, D +2) and a or b; a wild is W, or F for a Wild +4, and a to d.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "legal": {
+                          "description": "What you may do now; null when you are watching.",
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "accept": {
+                                  "description": "Whether you may take the draw cards aimed at you.",
+                                  "type": "boolean"
+                                },
+                                "bluff": {
+                                  "description": "Whether playing a Wild +4 now would be a bluff: you hold the color it replaces.",
+                                  "type": "boolean"
+                                },
+                                "call_uno": {
+                                  "description": "Whether the next card you play leaves you with one: send uno true with it.",
+                                  "type": "boolean"
+                                },
+                                "cards": {
+                                  "description": "The cards you may play. A Wild +4 is always here; see bluff.",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "catch": {
+                                  "description": "Whether you may catch the seat in exposed.",
+                                  "type": "boolean"
+                                },
+                                "challenge": {
+                                  "description": "Whether you may challenge the Wild +4 aimed at you.",
+                                  "type": "boolean"
+                                },
+                                "color": {
+                                  "description": "Whether you must name a color for the wild turned up.",
+                                  "type": "boolean"
+                                },
+                                "draw": {
+                                  "type": "boolean"
+                                },
+                                "jump_in": {
+                                  "description": "Whether cards are ones you may play out of turn.",
+                                  "type": "boolean"
+                                },
+                                "next_round": {
+                                  "type": "boolean"
+                                },
+                                "pass": {
+                                  "description": "Whether you may keep the card you drew.",
+                                  "type": "boolean"
+                                },
+                                "swap": {
+                                  "description": "The seats a 7 may swap hands with (target); empty when a 7 is an ordinary card.",
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "uno": {
+                                  "description": "Whether you may still call UNO for the card you have left.",
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "accept",
+                                "bluff",
+                                "call_uno",
+                                "cards",
+                                "catch",
+                                "challenge",
+                                "color",
+                                "draw",
+                                "jump_in",
+                                "next_round",
+                                "pass",
+                                "swap",
+                                "uno"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "log": {
+                          "items": {
+                            "properties": {
+                              "args": {
+                                "type": "object"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "n": {
+                                "type": "integer"
+                              },
+                              "only": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "private": {
+                                "type": "object"
+                              },
+                              "seat": {
+                                "type": "integer"
+                              },
+                              "v": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "n",
+                              "seat",
+                              "v"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "options": {
+                          "properties": {
+                            "auto_uno": {
+                              "description": "UNO is called for everybody, and nobody can be caught.",
+                              "type": "boolean"
+                            },
+                            "draw_until": {
+                              "description": "Drawing goes on until a card can be played.",
+                              "type": "boolean"
+                            },
+                            "jump_in": {
+                              "description": "A card with the same color and face as the one on top may be played out of turn.",
+                              "type": "boolean"
+                            },
+                            "seven_zero": {
+                              "description": "A 7 swaps hands with a player you name; a 0 passes every hand along in the direction of play.",
+                              "type": "boolean"
+                            },
+                            "stacking": {
+                              "description": "A +2 may be answered with a +2 and a +4 with a +4, passing the growing pile on.",
+                              "type": "boolean"
+                            },
+                            "target": {
+                              "description": "The points that win the game; 0 plays a single round.",
+                              "enum": [
+                                0,
+                                200,
+                                500
+                              ],
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "auto_uno",
+                            "draw_until",
+                            "jump_in",
+                            "seven_zero",
+                            "stacking",
+                            "target"
+                          ],
+                          "type": "object"
+                        },
+                        "pending": {
+                          "description": "How many cards the seat on turn must take or answer.",
+                          "type": "integer"
+                        },
+                        "pending_by": {
+                          "type": "integer"
+                        },
+                        "phase": {
+                          "enum": [
+                            "color",
+                            "play",
+                            "drawn",
+                            "answer",
+                            "round_over",
+                            "finished"
+                          ],
+                          "type": "string"
+                        },
+                        "players": {
+                          "items": {
+                            "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
+                              "bot": {
+                                "type": "boolean"
+                              },
+                              "called": {
+                                "description": "Whether they have called UNO for the one card they hold.",
+                                "type": "boolean"
+                              },
+                              "cards": {
+                                "type": "integer"
+                              },
+                              "color": {
+                                "type": "integer"
+                              },
+                              "hand": {
+                                "description": "Their cards, shown once the round is over.",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "score": {
+                                "type": "integer"
+                              },
+                              "user_id": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "auto",
+                              "bot",
+                              "called",
+                              "cards",
+                              "color",
+                              "name",
+                              "score",
+                              "user_id"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "recent": {
+                          "description": "The last few discards, the top one last.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "round": {
+                          "type": "integer"
+                        },
+                        "round_points": {
+                          "type": "integer"
+                        },
+                        "round_winner": {
+                          "type": "integer"
+                        },
+                        "top": {
+                          "description": "The card on top of the pile.",
+                          "type": "string"
+                        },
+                        "turn": {
+                          "type": "integer"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "winner": {
+                          "type": "integer"
+                        },
+                        "you": {
+                          "description": "Your seat, or -1 when you are watching.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "color",
+                        "dealer",
+                        "deck_count",
+                        "dir",
+                        "discard_count",
+                        "drawn",
+                        "exposed",
+                        "hand",
+                        "legal",
+                        "log",
+                        "options",
+                        "pending",
+                        "pending_by",
+                        "phase",
+                        "players",
+                        "recent",
+                        "round",
+                        "round_points",
+                        "round_winner",
+                        "top",
+                        "turn",
+                        "version",
+                        "winner",
+                        "you"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "game",
+                    "view"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Undo the latest move",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/undo-access": {
+      "post": {
+        "description": "The host lets everyone seated undo and redo moves, or keeps it to themselves, which is how a table starts. Can be changed at any time.",
+        "operationId": "post_api_games_game_id_undo_access",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "everyone": {
+                    "description": "true lets everyone seated undo and redo; false keeps it to the host.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "everyone"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    }
+                  },
+                  "required": [
+                    "game"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Choose who may undo",
         "tags": [
           "Games"
         ]

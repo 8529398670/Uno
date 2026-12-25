@@ -34,6 +34,7 @@ type gameRow struct {
 	Status     string        `json:"status" jsonschema:"enum=lobby,enum=playing,enum=finished"`
 	Seats      []models.Seat `json:"seats"`
 	Options    engine.Options `json:"options" jsonschema_description:"The rules this table plays by."`
+	Undo       undoRow       `json:"undo" jsonschema_description:"Undoing and redoing moves at this table."`
 	MayAdmin   bool          `json:"may_admin" jsonschema_description:"Whether you have an admin's powers at this table."`
 	CreatedAt  time.Time     `json:"created_at"`
 	UpdatedAt  time.Time     `json:"updated_at"`

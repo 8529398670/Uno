@@ -4893,12 +4893,16 @@ Text, as `image/png`.
 | GET | [`/api/games/{game_id}/history/{version}`](#get-apigamesgame_idhistoryversion) | See a game as it was | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/join`](#post-apigamesgame_idjoin) | Join a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/leave`](#post-apigamesgame_idleave) | Leave a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/redo`](#post-apigamesgame_idredo) | Redo the move undone last | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/rename`](#post-apigamesgame_idrename) | Rename a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/restore`](#post-apigamesgame_idrestore) | Undo deleting a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/resume`](#post-apigamesgame_idresume) | Let the bots go on | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/seat`](#post-apigamesgame_idseat) | Your options at a table | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/seat-bot`](#post-apigamesgame_idseat-bot) | Hand a player's seat to a bot | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/start`](#post-apigamesgame_idstart) | Start a game | browser session or API key, anyone signed in |
 | GET | [`/api/games/{game_id}/state`](#get-apigamesgame_idstate) | See a game being played | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/undo`](#post-apigamesgame_idundo) | Undo the latest move | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/undo-access`](#post-apigamesgame_idundo-access) | Choose who may undo | browser session or API key, anyone signed in |
 
 ### GET /api/games
 
@@ -5395,6 +5399,97 @@ Gives up your seat in a game that has not started. The last player leaving remov
 | `deleted` | boolean | yes |  | True when you were the last player, which removes the game. |
 | `ok` | boolean | yes |  |  |
 
+### POST /api/games/{game_id}/redo
+
+Redo the move undone last
+
+Makes the move the latest undo took back again, exactly as it was. Who may is as for undo. Any new move in between ends what can be redone. Replies with your new view.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`redo_move`](mcp.md#redo_move) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+| `view` | object | yes |  | The game as you may see it: your own hand, how many cards everybody else holds, the pile, the log, and under legal what you may do now. |
+| `view.color` | string | yes |  | The color to follow; empty while one is being named. |
+| `view.dealer` | integer | yes |  |  |
+| `view.deck_count` | integer | yes |  |  |
+| `view.dir` | integer | yes |  | 1 when play goes up through the seats, -1 when down. |
+| `view.discard_count` | integer | yes |  |  |
+| `view.drawn` | string | yes |  | The card you just drew and may play. |
+| `view.exposed` | integer | yes |  | The seat with one card that has not called UNO, or -1. |
+| `view.hand` | array of string | yes |  | Your cards, sorted. A card is its color (R, Y, G, B), its face (0-9, S skip, V reverse, D +2) and a or b; a wild is W, or F for a Wild +4, and a to d. |
+| `view.legal` | object or null | yes |  | What you may do now; null when you are watching. |
+| `view.legal.accept` | boolean | yes |  | Whether you may take the draw cards aimed at you. |
+| `view.legal.bluff` | boolean | yes |  | Whether playing a Wild +4 now would be a bluff: you hold the color it replaces. |
+| `view.legal.call_uno` | boolean | yes |  | Whether the next card you play leaves you with one: send uno true with it. |
+| `view.legal.cards` | array of string | yes |  | The cards you may play. A Wild +4 is always here; see bluff. |
+| `view.legal.catch` | boolean | yes |  | Whether you may catch the seat in exposed. |
+| `view.legal.challenge` | boolean | yes |  | Whether you may challenge the Wild +4 aimed at you. |
+| `view.legal.color` | boolean | yes |  | Whether you must name a color for the wild turned up. |
+| `view.legal.draw` | boolean | yes |  |  |
+| `view.legal.jump_in` | boolean | yes |  | Whether cards are ones you may play out of turn. |
+| `view.legal.next_round` | boolean | yes |  |  |
+| `view.legal.pass` | boolean | yes |  | Whether you may keep the card you drew. |
+| `view.legal.swap` | array of integer | yes |  | The seats a 7 may swap hands with (target); empty when a 7 is an ordinary card. |
+| `view.legal.uno` | boolean | yes |  | Whether you may still call UNO for the card you have left. |
+| `view.log` | array of object | yes |  |  |
+| `view.log[].args` | object | no |  |  |
+| `view.log[].kind` | string | yes |  |  |
+| `view.log[].n` | integer | yes |  |  |
+| `view.log[].only` | array of integer | no |  |  |
+| `view.log[].private` | object | no |  |  |
+| `view.log[].seat` | integer | yes |  |  |
+| `view.log[].v` | integer | yes |  |  |
+| `view.options` | object | yes |  |  |
+| `view.options.auto_uno` | boolean | yes |  | UNO is called for everybody, and nobody can be caught. |
+| `view.options.draw_until` | boolean | yes |  | Drawing goes on until a card can be played. |
+| `view.options.jump_in` | boolean | yes |  | A card with the same color and face as the one on top may be played out of turn. |
+| `view.options.seven_zero` | boolean | yes |  | A 7 swaps hands with a player you name; a 0 passes every hand along in the direction of play. |
+| `view.options.stacking` | boolean | yes |  | A +2 may be answered with a +2 and a +4 with a +4, passing the growing pile on. |
+| `view.options.target` | integer | yes | one of `0`, `200`, `500` | The points that win the game; 0 plays a single round. |
+| `view.pending` | integer | yes |  | How many cards the seat on turn must take or answer. |
+| `view.pending_by` | integer | yes |  |  |
+| `view.phase` | string | yes | one of `color`, `play`, `drawn`, `answer`, `round_over`, `finished` |  |
+| `view.players` | array of object | yes |  |  |
+| `view.players[].auto` | boolean | yes |  |  |
+| `view.players[].bot` | boolean | yes |  |  |
+| `view.players[].called` | boolean | yes |  | Whether they have called UNO for the one card they hold. |
+| `view.players[].cards` | integer | yes |  |  |
+| `view.players[].color` | integer | yes |  |  |
+| `view.players[].hand` | array of string | no |  | Their cards, shown once the round is over. |
+| `view.players[].level` | string | no |  |  |
+| `view.players[].name` | string | yes |  |  |
+| `view.players[].score` | integer | yes |  |  |
+| `view.players[].user_id` | integer | yes |  |  |
+| `view.recent` | array of string | yes |  | The last few discards, the top one last. |
+| `view.round` | integer | yes |  |  |
+| `view.round_points` | integer | yes |  |  |
+| `view.round_winner` | integer | yes |  |  |
+| `view.top` | string | yes |  | The card on top of the pile. |
+| `view.turn` | integer | yes |  |  |
+| `view.version` | integer | yes |  |  |
+| `view.winner` | integer | yes |  |  |
+| `view.you` | integer | yes |  | Your seat, or -1 when you are watching. |
+
 ### POST /api/games/{game_id}/rename
 
 Rename a game
@@ -5437,6 +5532,36 @@ Puts back a game deleted in the last 10 minutes, as it was, with its history and
 | Who may call | browser session or API key, anyone signed in |
 | MCP tool | [`restore_game`](mcp.md#restore_game) |
 | Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+
+### POST /api/games/{game_id}/resume
+
+Let the bots go on
+
+After an undo or a redo the bots wait, so they do not make the same move again at once. Anyone seated may let them go on.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`resume_bots`](mcp.md#resume_bots) |
+| Errors | 400, 401, 403, 404, 429, 503 |
 
 **Parameters**
 
@@ -5696,6 +5821,128 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.version` | integer | yes |  |  |
 | `view.winner` | integer | yes |  |  |
 | `view.you` | integer | yes |  | Your seat, or -1 when you are watching. |
+
+### POST /api/games/{game_id}/undo
+
+Undo the latest move
+
+Puts the game back to before its latest move, whoever made it, a bot included. The host may, and everyone seated once the host allows it (POST /api/games/{game_id}/undo-access). Bots then wait until a person moves or POST /api/games/{game_id}/resume. Replies with your new view.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`undo_move`](mcp.md#undo_move) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+| `view` | object | yes |  | The game as you may see it: your own hand, how many cards everybody else holds, the pile, the log, and under legal what you may do now. |
+| `view.color` | string | yes |  | The color to follow; empty while one is being named. |
+| `view.dealer` | integer | yes |  |  |
+| `view.deck_count` | integer | yes |  |  |
+| `view.dir` | integer | yes |  | 1 when play goes up through the seats, -1 when down. |
+| `view.discard_count` | integer | yes |  |  |
+| `view.drawn` | string | yes |  | The card you just drew and may play. |
+| `view.exposed` | integer | yes |  | The seat with one card that has not called UNO, or -1. |
+| `view.hand` | array of string | yes |  | Your cards, sorted. A card is its color (R, Y, G, B), its face (0-9, S skip, V reverse, D +2) and a or b; a wild is W, or F for a Wild +4, and a to d. |
+| `view.legal` | object or null | yes |  | What you may do now; null when you are watching. |
+| `view.legal.accept` | boolean | yes |  | Whether you may take the draw cards aimed at you. |
+| `view.legal.bluff` | boolean | yes |  | Whether playing a Wild +4 now would be a bluff: you hold the color it replaces. |
+| `view.legal.call_uno` | boolean | yes |  | Whether the next card you play leaves you with one: send uno true with it. |
+| `view.legal.cards` | array of string | yes |  | The cards you may play. A Wild +4 is always here; see bluff. |
+| `view.legal.catch` | boolean | yes |  | Whether you may catch the seat in exposed. |
+| `view.legal.challenge` | boolean | yes |  | Whether you may challenge the Wild +4 aimed at you. |
+| `view.legal.color` | boolean | yes |  | Whether you must name a color for the wild turned up. |
+| `view.legal.draw` | boolean | yes |  |  |
+| `view.legal.jump_in` | boolean | yes |  | Whether cards are ones you may play out of turn. |
+| `view.legal.next_round` | boolean | yes |  |  |
+| `view.legal.pass` | boolean | yes |  | Whether you may keep the card you drew. |
+| `view.legal.swap` | array of integer | yes |  | The seats a 7 may swap hands with (target); empty when a 7 is an ordinary card. |
+| `view.legal.uno` | boolean | yes |  | Whether you may still call UNO for the card you have left. |
+| `view.log` | array of object | yes |  |  |
+| `view.log[].args` | object | no |  |  |
+| `view.log[].kind` | string | yes |  |  |
+| `view.log[].n` | integer | yes |  |  |
+| `view.log[].only` | array of integer | no |  |  |
+| `view.log[].private` | object | no |  |  |
+| `view.log[].seat` | integer | yes |  |  |
+| `view.log[].v` | integer | yes |  |  |
+| `view.options` | object | yes |  |  |
+| `view.options.auto_uno` | boolean | yes |  | UNO is called for everybody, and nobody can be caught. |
+| `view.options.draw_until` | boolean | yes |  | Drawing goes on until a card can be played. |
+| `view.options.jump_in` | boolean | yes |  | A card with the same color and face as the one on top may be played out of turn. |
+| `view.options.seven_zero` | boolean | yes |  | A 7 swaps hands with a player you name; a 0 passes every hand along in the direction of play. |
+| `view.options.stacking` | boolean | yes |  | A +2 may be answered with a +2 and a +4 with a +4, passing the growing pile on. |
+| `view.options.target` | integer | yes | one of `0`, `200`, `500` | The points that win the game; 0 plays a single round. |
+| `view.pending` | integer | yes |  | How many cards the seat on turn must take or answer. |
+| `view.pending_by` | integer | yes |  |  |
+| `view.phase` | string | yes | one of `color`, `play`, `drawn`, `answer`, `round_over`, `finished` |  |
+| `view.players` | array of object | yes |  |  |
+| `view.players[].auto` | boolean | yes |  |  |
+| `view.players[].bot` | boolean | yes |  |  |
+| `view.players[].called` | boolean | yes |  | Whether they have called UNO for the one card they hold. |
+| `view.players[].cards` | integer | yes |  |  |
+| `view.players[].color` | integer | yes |  |  |
+| `view.players[].hand` | array of string | no |  | Their cards, shown once the round is over. |
+| `view.players[].level` | string | no |  |  |
+| `view.players[].name` | string | yes |  |  |
+| `view.players[].score` | integer | yes |  |  |
+| `view.players[].user_id` | integer | yes |  |  |
+| `view.recent` | array of string | yes |  | The last few discards, the top one last. |
+| `view.round` | integer | yes |  |  |
+| `view.round_points` | integer | yes |  |  |
+| `view.round_winner` | integer | yes |  |  |
+| `view.top` | string | yes |  | The card on top of the pile. |
+| `view.turn` | integer | yes |  |  |
+| `view.version` | integer | yes |  |  |
+| `view.winner` | integer | yes |  |  |
+| `view.you` | integer | yes |  | Your seat, or -1 when you are watching. |
+
+### POST /api/games/{game_id}/undo-access
+
+Choose who may undo
+
+The host lets everyone seated undo and redo moves, or keeps it to themselves, which is how a table starts. Can be changed at any time.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`set_undo_access`](mcp.md#set_undo_access) |
+| Errors | 400, 401, 403, 404, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `everyone` | boolean | yes |  | true lets everyone seated undo and redo; false keeps it to the host. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
 
 ## Instances
 
@@ -6222,6 +6469,12 @@ The shapes the routes above refer to by name.
 | `seats[].pace_ms` | integer or null | no |  |  |
 | `seats[].user_id` | integer | yes |  |  |
 | `status` | string | yes | one of `lobby`, `playing`, `finished` |  |
+| `undo` | object | yes |  | Undoing and redoing moves at this table. |
+| `undo.bot_waiting` | boolean | yes |  | A bot has a move, but waits after an undo until a person moves or POST /api/games/{game_id}/resume. |
+| `undo.can_redo` | boolean | yes |  | A move was undone and can be made again. Any new move ends that. |
+| `undo.can_undo` | boolean | yes |  | There is a move to undo. |
+| `undo.everyone` | boolean | yes |  | Whether the host lets everyone seated undo and redo, not only themselves. |
+| `undo.may` | boolean | yes |  | Whether you may undo and redo here. |
 | `updated_at` | string (date-time) | yes |  |  |
 | `version` | integer | yes |  | The rules state's version: 0 until the game starts. |
 
@@ -6331,6 +6584,12 @@ The shapes the routes above refer to by name.
 | `seats[].pace_ms` | integer or null | no |  |  |
 | `seats[].user_id` | integer | yes |  |  |
 | `status` | string | yes | one of `lobby`, `playing`, `finished` |  |
+| `undo` | object | yes |  | Undoing and redoing moves at this table. |
+| `undo.bot_waiting` | boolean | yes |  | A bot has a move, but waits after an undo until a person moves or POST /api/games/{game_id}/resume. |
+| `undo.can_redo` | boolean | yes |  | A move was undone and can be made again. Any new move ends that. |
+| `undo.can_undo` | boolean | yes |  | There is a move to undo. |
+| `undo.everyone` | boolean | yes |  | Whether the host lets everyone seated undo and redo, not only themselves. |
+| `undo.may` | boolean | yes |  | Whether you may undo and redo here. |
 | `updated_at` | string (date-time) | yes |  |  |
 
 ### IPNames

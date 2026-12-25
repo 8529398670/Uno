@@ -18,6 +18,11 @@ forgets, and challenging a Wild draw four. Each table can switch on:
 The app's Rules screen explains them all. Tables have bots at three levels,
 chat, and a replay of every move.
 
+A card can be played by typing it (`9`, `g9`, `+4`) or picking it with the arrow
+keys, then Enter; the Shortcuts screen lists every key. The host can undo and
+redo moves, and can let everyone at the table do it too (Options > **Let everyone
+undo**). Bots wait after an undo until someone moves or presses Resume.
+
 ```bash
 scripts/run.sh       # build and run from this checkout
 scripts/login.sh     # print the owner's login link

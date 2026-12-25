@@ -3573,6 +3573,32 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
+        "title": "Redo the move undone last"
+      },
+      "description": "Makes the move the latest undo took back again, exactly as it was. Who may is as for undo. Any new move in between ends what can be redone. Replies with your new view.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "redo_move",
+      "route": "POST /api/games/{game_id}/redo",
+      "title": "Redo the move undone last"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
         "title": "Remove a bot"
       },
       "description": "The host takes a computer player's seat away in a game that has not started.",
@@ -3690,6 +3716,32 @@
       "name": "restore_game",
       "route": "POST /api/games/{game_id}/restore",
       "title": "Undo deleting a game"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Let the bots go on"
+      },
+      "description": "After an undo or a redo the bots wait, so they do not make the same move again at once. Anyone seated may let them go on.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "resume_bots",
+      "route": "POST /api/games/{game_id}/resume",
+      "title": "Let the bots go on"
     },
     {
       "adminOnly": false,
@@ -4256,6 +4308,37 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
+        "title": "Choose who may undo"
+      },
+      "description": "The host lets everyone seated undo and redo moves, or keeps it to themselves, which is how a table starts. Can be changed at any time.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "everyone": {
+            "description": "true lets everyone seated undo and redo; false keeps it to the host.",
+            "type": "boolean"
+          },
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "everyone",
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "set_undo_access",
+      "route": "POST /api/games/{game_id}/undo-access",
+      "title": "Choose who may undo"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
         "title": "Start a game"
       },
       "description": "The host deals to the players seated now (2-10). Seats close.",
@@ -4275,6 +4358,32 @@
       "name": "start_game",
       "route": "POST /api/games/{game_id}/start",
       "title": "Start a game"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Undo the latest move"
+      },
+      "description": "Puts the game back to before its latest move, whoever made it, a bot included. The host may, and everyone seated once the host allows it (POST /api/games/{game_id}/undo-access). Bots then wait until a person moves or POST /api/games/{game_id}/resume. Replies with your new view.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "undo_move",
+      "route": "POST /api/games/{game_id}/undo",
+      "title": "Undo the latest move"
     },
     {
       "adminOnly": false,

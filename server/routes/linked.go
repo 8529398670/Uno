@@ -143,6 +143,7 @@ func ( at *place ) seen( user_id uint64 ) ( result uint64 ) {
 func ( at *place ) row( game *models.Game ) ( row gameRow ) {
 	row = newGameRow( game )
 	row.MayAdmin = at.admin
+	row.Undo = newUndoRow( game , at.me )
 	row.HostID = at.seen( row.HostID )
 	seats := make( []models.Seat , len( row.Seats ) )
 	for index , seat := range row.Seats {

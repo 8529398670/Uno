@@ -52,6 +52,10 @@
 			     on /games/<id>. -->
 			<div id="play-bar" class="play-bar d-flex align-items-center gap-2 min-w-0" hidden>
 				<h2 id="play-name" class="play-name h6 mb-0 text-truncate me-auto"></h2>
+				<div id="play-undo" class="d-flex flex-shrink-0" data-write hidden>
+					<button id="play-undo-button" type="button" class="btn btn-sm app-icon-button" data-i18n-attr="aria-label:play.undo,title:play.undo"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+					<button id="play-redo-button" type="button" class="btn btn-sm app-icon-button" data-i18n-attr="aria-label:play.redo,title:play.redo"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+				</div>
 				<button id="play-panel-toggle" type="button" class="btn btn-sm app-icon-button position-relative" aria-controls="play-side"
 						data-i18n-attr="aria-label:play.panel,title:play.panel">
 					<i class="bi bi-people-fill" aria-hidden="true"></i><span id="play-panel-dot" class="chat-dot" hidden></span>
@@ -518,6 +522,13 @@
 												<select id="table-pace" class="form-select form-select-sm" aria-describedby="table-pace-help"></select>
 												<div id="table-pace-help" class="form-text" data-i18n="play.pace_help"></div>
 											</div>
+										</div>
+										<div id="play-undo-access" data-write hidden>
+											<div class="form-check form-switch mb-0">
+												<input id="table-undo-everyone" class="form-check-input" type="checkbox" role="switch" aria-describedby="table-undo-everyone-help">
+												<label class="form-check-label" for="table-undo-everyone" data-i18n="play.undo_everyone"></label>
+											</div>
+											<div id="table-undo-everyone-help" class="form-text" data-i18n="play.undo_everyone_help"></div>
 										</div>
 										<div>
 											<div id="table-sort-label" class="form-label" data-i18n="play.sort"></div>
@@ -1072,6 +1083,7 @@
 					<section class="card">
 						<div class="card-body">
 							<p class="text-body-secondary" data-i18n="shortcuts.description"></p>
+							<p data-i18n="card_keys.help"></p>
 							<p id="shortcuts-detected" class="small text-body-secondary"></p>
 							<div class="table-responsive">
 								<table id="shortcuts-table" class="table align-middle shortcut-table">
@@ -1819,7 +1831,8 @@
 				</div>
 				<div class="modal-body">
 					<!-- Filled from the list in shortcuts.js, with this person's own keys. -->
-					<dl id="shortcut-list" class="shortcut-list mb-0"></dl>
+					<dl id="shortcut-list" class="shortcut-list"></dl>
+					<p class="small mb-0" data-i18n="card_keys.help"></p>
 				</div>
 				<div class="modal-footer">
 					<a id="shortcuts-list-change" href="/shortcuts" class="btn btn-link" data-i18n="shortcuts.list_change" hidden></a>
@@ -1894,6 +1907,8 @@
 	<script src="/js/replay.js"></script>
 	<script src="/js/play.js"></script>
 	<script src="/js/play_keys.js"></script>
+	<script src="/js/card_keys.js"></script>
+	<script src="/js/play_undo.js"></script>
 	<script src="/js/rules.js"></script>
 	<script src="/js/admin_games.js"></script>
 	<script src="/js/settings.js"></script>
