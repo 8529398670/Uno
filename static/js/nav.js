@@ -191,13 +191,7 @@ const Nav = {
 	// back; on a phone it slides the panel in and out. Only the folding is
 	// undoable: the phone panel is gone again as soon as a screen is picked.
 	toggleSidebar() {
-		const root = document.documentElement;
-		// On the game table the sidebar is folded away for the board; the button
-		// opens it there for now, without touching the saved preference.
-		if ( this.wide.matches && root.classList.contains( "play-mode" ) ) {
-			root.classList.toggle( "play-sidebar-open" );
-			Dom.get( "sidebar-toggle" ).setAttribute( "aria-expanded" , String( root.classList.contains( "play-sidebar-open" ) ) );
-		} else if ( this.wide.matches ) {
+		if ( this.wide.matches ) {
 			const collapsed = !document.documentElement.classList.contains( "sidebar-collapsed" );
 			Undo.run( {
 				label: I18n.get( "undo.sidebar" ),
