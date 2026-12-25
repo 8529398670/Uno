@@ -230,9 +230,9 @@ func ( handlers *Handlers ) Register( app *fiber.App ) {
 		return
 	} )
 
-	// The icon in every size, the web manifest and /js/brand.js, made from
-	// app.name, app.accent and app.initials (server/brand). Before the
-	// catch-all, so they win over any file of the same name.
+	// The icon in every size, the web manifest and /js/brand.js
+	// (server/brand). Before the catch-all, so they win over any file of the
+	// same name.
 	brand.New( handlers.Settings , handlers.Static.FS() ).Register( app )
 
 	// Catch-all static serving. Must be registered last -- it matches every

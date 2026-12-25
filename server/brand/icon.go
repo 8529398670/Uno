@@ -9,19 +9,13 @@ import (
 	color "image/color"
 	png "image/png"
 	strings "strings"
-	sync "sync"
 
-	gobold "golang.org/x/image/font/gofont/gobold"
-	sfnt "golang.org/x/image/font/sfnt"
-	fixed "golang.org/x/image/math/fixed"
 	xdraw "golang.org/x/image/draw"
 	vector "golang.org/x/image/vector"
-	font "golang.org/x/image/font"
 )
 
-// The icon is drawn in a 1000-unit square, then scaled to each size. The
-// initials are the outlines of Go Bold (golang.org/x/image/font/gofont), so
-// the SVG needs no font on the viewer's machine and matches the PNGs exactly.
+// The icon is drawn in a 1000-unit square, then scaled to each size, so the
+// SVG and the PNGs come from the same shapes.
 const canvas = 1000
 
 // step is one piece of a path: M, L, Q or C, with its points.
@@ -32,84 +26,98 @@ type step struct {
 
 type path []step
 
-var (
-	boldFont *sfnt.Font
-	fontOnce sync.Once
+// quarter is how far a quarter circle's cubic handles reach, for a radius of 1.
+const quarter = 0.5523
+
+// The four card colors, as in static/css/table.css, clockwise from the top
+// left, then the disc and the U on it.
+var tilePaints = [4]string{ "#cf3341" , "#f2b61d" , "#1d8a54" , "#2767cc" }
+
+const (
+	discPaint   = "#fffaf0"
+	letterPaint = "#23283a"
 )
 
-func loadFont() ( result *sfnt.Font ) {
-	fontOnce.Do( func() {
-		boldFont , _ = sfnt.Parse( gobold.TTF )
-	} )
-	result = boldFont
+// layer is one shape of the icon and its color.
+type layer struct {
+	paint string
+	shape path
+}
+
+// layers is the icon, bottom first: four color tiles, a pale disc and a U.
+// rounded false leaves the corners square, for the home-screen icon, which
+// the phone rounds itself.
+func layers( rounded bool ) ( result []layer ) {
+	for index , paint := range tilePaints {
+		result = append( result , layer{ paint , tile( index , rounded ) } )
+	}
+	result = append( result , layer{ discPaint , disc( 500 , 500 , 320 ) } , layer{ letterPaint , letterU() } )
 	return
 }
 
-// background is the icon's ground: a rounded square, or the whole square for
-// the home-screen icon, which the phone rounds itself.
-func background( rounded bool ) ( result path ) {
-	if rounded == false {
-		result = path{
-			{ 'M' , []float32{ 0 , 0 } } , { 'L' , []float32{ canvas , 0 } },
-			{ 'L' , []float32{ canvas , canvas } } , { 'L' , []float32{ 0 , canvas } },
-		}
-		return
-	}
+// tile is one quarter of the square, turned clockwise from the top left, with
+// its outer corner rounded.
+func tile( turns int , rounded bool ) ( result path ) {
+	const half = canvas / 2
 	const radius = 230
-	const handle = radius * 0.4477 // 1 - 0.5523: a quarter circle as a cubic
+	const handle = radius * ( 1 - quarter )
 	result = path{
-		{ 'M' , []float32{ radius , 0 } },
-		{ 'L' , []float32{ canvas - radius , 0 } },
-		{ 'C' , []float32{ canvas - handle , 0 , canvas , handle , canvas , radius } },
-		{ 'L' , []float32{ canvas , canvas - radius } },
-		{ 'C' , []float32{ canvas , canvas - handle , canvas - handle , canvas , canvas - radius , canvas } },
-		{ 'L' , []float32{ radius , canvas } },
-		{ 'C' , []float32{ handle , canvas , 0 , canvas - handle , 0 , canvas - radius } },
-		{ 'L' , []float32{ 0 , radius } },
-		{ 'C' , []float32{ 0 , handle , handle , 0 , radius , 0 } },
+		{ 'M' , []float32{ half , half } } , { 'L' , []float32{ 0 , half } },
+		{ 'L' , []float32{ 0 , 0 } } , { 'L' , []float32{ half , 0 } },
+	}
+	if rounded {
+		result = path{
+			{ 'M' , []float32{ half , half } } , { 'L' , []float32{ 0 , half } },
+			{ 'L' , []float32{ 0 , radius } },
+			{ 'C' , []float32{ 0 , handle , handle , 0 , radius , 0 } },
+			{ 'L' , []float32{ half , 0 } },
+		}
+	}
+	for _ , piece := range result {
+		for at := 0 ; at < len( piece.points ) ; at += 2 {
+			for turn := 0 ; turn < turns ; turn++ {
+				piece.points[ at ] , piece.points[ at + 1 ] = canvas - piece.points[ at + 1 ] , piece.points[ at ]
+			}
+		}
 	}
 	return
 }
 
-// letters is the initials' outlines, centered on their ink: one letter
-// large, two or three smaller so they still fit inside the rounded corners.
-func letters( initials string ) ( result path ) {
-	face := loadFont()
-	if face == nil { return }
-	size := map[ int ]float32{ 1: 600 , 2: 470 , 3: 360 }[ len( []rune( initials ) ) ]
-	if size == 0 { size = 360 }
-	ppem := fixed.Int26_6( size * 64 )
-	var buffer sfnt.Buffer
-	var pen fixed.Int26_6
-	var segments sfnt.Segments
-	for _ , char := range initials {
-		index , err := face.GlyphIndex( &buffer , char )
-		if err != nil { continue }
-		loaded , err := face.LoadGlyph( &buffer , index , ppem , nil )
-		if err != nil { continue }
-		for _ , segment := range loaded {
-			for arg := range segment.Args { segment.Args[ arg ].X += pen }
-			segments = append( segments , segment )
-		}
-		advance , err := face.GlyphAdvance( &buffer , index , ppem , font.HintingNone )
-		if err == nil { pen += advance }
+func disc( x float32 , y float32 , r float32 ) ( result path ) {
+	h := r * quarter
+	result = path{
+		{ 'M' , []float32{ x , y - r } },
+		{ 'C' , []float32{ x + h , y - r , x + r , y - h , x + r , y } },
+		{ 'C' , []float32{ x + r , y + h , x + h , y + r , x , y + r } },
+		{ 'C' , []float32{ x - h , y + r , x - r , y + h , x - r , y } },
+		{ 'C' , []float32{ x - r , y - h , x - h , y - r , x , y - r } },
 	}
-	if len( segments ) == 0 { return }
-	bounds := segments.Bounds()
-	unit := func( value fixed.Int26_6 ) float32 { return float32( value ) / 64 }
-	shift_x := canvas / 2 - ( unit( bounds.Min.X ) + unit( bounds.Max.X ) ) / 2
-	shift_y := canvas / 2 - ( unit( bounds.Min.Y ) + unit( bounds.Max.Y ) ) / 2
-	ops := map[ sfnt.SegmentOp ]struct{ op byte ; count int }{
-		sfnt.SegmentOpMoveTo: { 'M' , 1 } , sfnt.SegmentOpLineTo: { 'L' , 1 },
-		sfnt.SegmentOpQuadTo: { 'Q' , 2 } , sfnt.SegmentOpCubeTo: { 'C' , 3 },
-	}
-	for _ , segment := range segments {
-		kind := ops[ segment.Op ]
-		points := make( []float32 , 0 , kind.count * 2 )
-		for arg := 0 ; arg < kind.count ; arg++ {
-			points = append( points , unit( segment.Args[ arg ].X ) + shift_x , unit( segment.Args[ arg ].Y ) + shift_y )
-		}
-		result = append( result , step{ kind.op , points } )
+	return
+}
+
+// letterU is a U with round ends, drawn as its outline: down the outside,
+// around the bowl, and back along the inside.
+func letterU() ( result path ) {
+	const (
+		x , top , bowl = 500 , 355 , 545 // center, where the arms end, the bowl's center
+		outer , inner  = 150 , 50
+		end            = ( outer - inner ) / 2 // the radius of a round end
+		o , i , e      = outer * quarter , inner * quarter , end * quarter
+	)
+	result = path{
+		{ 'M' , []float32{ x - outer , top } },
+		{ 'L' , []float32{ x - outer , bowl } },
+		{ 'C' , []float32{ x - outer , bowl + o , x - o , bowl + outer , x , bowl + outer } },
+		{ 'C' , []float32{ x + o , bowl + outer , x + outer , bowl + o , x + outer , bowl } },
+		{ 'L' , []float32{ x + outer , top } },
+		{ 'C' , []float32{ x + outer , top - e , x + inner + end + e , top - end , x + inner + end , top - end } },
+		{ 'C' , []float32{ x + inner + end - e , top - end , x + inner , top - e , x + inner , top } },
+		{ 'L' , []float32{ x + inner , bowl } },
+		{ 'C' , []float32{ x + inner , bowl + i , x + i , bowl + inner , x , bowl + inner } },
+		{ 'C' , []float32{ x - i , bowl + inner , x - inner , bowl + i , x - inner , bowl } },
+		{ 'L' , []float32{ x - inner , top } },
+		{ 'C' , []float32{ x - inner , top - e , x - inner - end + e , top - end , x - inner - end , top - end } },
+		{ 'C' , []float32{ x - inner - end - e , top - end , x - outer , top - e , x - outer , top } },
 	}
 	return
 }
@@ -161,21 +169,23 @@ func paintOf( hex string ) ( result color.RGBA ) {
 	return
 }
 
-// SVG is the monogram as an SVG document.
-func ( brand Brand ) SVG() ( result []byte ) {
-	result = []byte( fmt.Sprintf( `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d">` +
-		`<path fill="%s" d="%s"/><path fill="%s" d="%s"/></svg>` + "\n",
-		canvas , canvas , brand.Accent , background( true ).d() , brand.Ink , letters( brand.Initials ).d() ) )
+// SVG is the icon as an SVG document.
+func SVG() ( result []byte ) {
+	var builder strings.Builder
+	fmt.Fprintf( &builder , `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d">` , canvas , canvas )
+	for _ , each := range layers( true ) {
+		fmt.Fprintf( &builder , `<path fill="%s" d="%s"/>` , each.paint , each.shape.d() )
+	}
+	builder.WriteString( "</svg>\n" )
+	result = []byte( builder.String() )
 	return
 }
 
-// Picture is the monogram at size pixels square. rounded false fills the
-// whole square, for the home-screen icon.
-func ( brand Brand ) Picture( size int , rounded bool ) ( result *image.RGBA ) {
+// Picture is the icon at size pixels square. rounded false fills the whole
+// square, for the home-screen icon.
+func Picture( size int , rounded bool ) ( result *image.RGBA ) {
 	result = image.NewRGBA( image.Rect( 0 , 0 , size , size ) )
-	background( rounded ).fill( result , paintOf( brand.Accent ) )
-	shape := letters( brand.Initials )
-	if len( shape ) > 0 { shape.fill( result , paintOf( brand.Ink ) ) }
+	for _ , each := range layers( rounded ) { each.shape.fill( result , paintOf( each.paint ) ) }
 	return
 }
 

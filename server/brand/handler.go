@@ -92,10 +92,10 @@ func ( icons *Icons ) current() ( result map[ string ]file ) {
 }
 
 // Build makes every file. own is static/icon.png's bytes, or nil for the
-// monogram; a PNG that does not decode is ignored.
+// drawn icon; a PNG that does not decode is ignored.
 func Build( brand Brand , own []byte ) ( result map[ string ]file ) {
-	picture := func( size int , rounded bool ) ( image.Image ) { return brand.Picture( size , rounded ) }
-	svg := brand.SVG()
+	picture := func( size int , rounded bool ) ( image.Image ) { return Picture( size , rounded ) }
+	svg := SVG()
 	if len( own ) > 0 {
 		if source , _ , err := image.Decode( bytes.NewReader( own ) ); err == nil {
 			picture = func( size int , rounded bool ) ( image.Image ) { return Scaled( source , size ) }

@@ -1,16 +1,15 @@
 // Package brand is this app's look before anyone picks a theme: one accent
-// color and a monogram icon made from the app's name.
+// color and the icon.
 //
-// Nothing here is a file to replace. The icon, favicon.ico, the home-screen
-// icons, the web manifest and /js/brand.js are all worked out from
-// app.name, app.accent and app.initials in config.yaml, so a new app has its
-// own icon and color from its first run, and changing those settings changes
-// every one of them on the next page load. An app with a real logo puts a
-// square static/icon.png (512px or larger) in place and every size is made
-// from that instead.
+// The icon, four color tiles around a U, is drawn in icon.go. favicon.ico,
+// the home-screen icons and icon.svg are all made from that drawing, so there
+// is no picture to keep in step. A square static/icon.png (512px or larger)
+// replaces it at every size.
 //
-// The accent is also the Mono theme's main color (theme.js reads it from
-// /js/brand.js), so in Mono the tab icon and the buttons on the page match.
+// The web manifest and /js/brand.js are worked out from app.name and
+// app.accent in config.yaml, and follow those settings on the next page load.
+// The accent is the Mono theme's main color (theme.js reads it from
+// /js/brand.js).
 package brand
 
 import (
@@ -64,13 +63,12 @@ var Palettes = map[ string ][]string{
 type Brand struct {
 	Name     string `json:"name"`
 	Initials string `json:"initials"`
-	// Accent is the main color: the icon's ground and the Mono theme's
-	// accent in both modes.
+	// Accent is the main color: the Mono theme's accent in both modes.
 	Accent string `json:"accent"`
 	// Look is app.look: style1 or style2. brand.js sets it on <html> as
 	// data-look, which style.css reads.
 	Look string `json:"look"`
-	// Ink is the initials on the icon. Style1: the accent's own deep shade.
+	// Ink is what reads on the accent. Style1: the accent's own deep shade.
 	// Style2: white, or near-black on an accent too light for white.
 	Ink string `json:"ink"`
 	// Second and SecondDark are the Mono theme's second color in light
